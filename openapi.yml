@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Cloudinary API v1.1
-  version: 0.7.11 # x-release-please-version
+  version: 0.7.12 # x-release-please-version
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
@@ -33,6 +33,8 @@ security:
       - asset_management
       - upload
       - media_generation
+      - video
+      - media_analysis
 tags:
   - name: upload
     description: Uploads files to the active product environment.
@@ -82,12 +84,24 @@ tags:
     description: Generate images from text prompts using AI models.
   - name: Tasks
     description: Query the status of async generation tasks.
+  - name: Video Canvas
+    description: Create and manage Video Canvas applets.
+  - name: Live Stream
+    description: Live Stream endpoint
+  - name: Live Stream Output
+    description: Live Stream Output endpoint
   - name: Video Generate
     description: Generate a video from an image and poll the generation job.
   - name: Image To Video Prompts
     description: Manage reusable image-to-video prompts.
+  - name: AI Video Analysis
+    description: Generate a visual transcription of a video and poll the analysis job.
+  - name: Video Elements
+    description: List, upload, and delete the elements attached to a video, such as its poster and transcripts.
   - name: Collections
     description: Create and manage collections of assets, and publish shareable public pages for them.
+  - name: Analysis
+    description: Use the Analyze API to analyze any external asset and return details based on the type of analysis requested.
 paths:
   /v1_1/{cloud_name}/{resource_type}/upload:
     parameters:
@@ -6144,8 +6158,8 @@ paths:
           $ref: "#/components/responses/RateLimitedResponse"
         "500":
           $ref: "#/components/responses/InternalServerErrorResponse"
-        "502":
-          $ref: "#/components/responses/ModelUnavailableResponse"
+        "504":
+          $ref: "#/components/responses/ProviderUnavailableResponse"
   /v2/generate/{cloud_name}/image_to_image:
     summary: Image to image
     description: Edit, restyle or combine images guided by a text prompt.
@@ -6221,8 +6235,8 @@ paths:
           $ref: "#/components/responses/RateLimitedResponse"
         "500":
           $ref: "#/components/responses/InternalServerErrorResponse"
-        "502":
-          $ref: "#/components/responses/ModelUnavailableResponse"
+        "504":
+          $ref: "#/components/responses/ProviderUnavailableResponse"
   /v2/generate/{cloud_name}/tasks/{task_id}:
     summary: Generation tasks
     description: Background generation tasks and their results.
@@ -6277,6 +6291,1222 @@ paths:
           $ref: "#/components/responses/RateLimitedResponse"
         "500":
           $ref: "#/components/responses/InternalServerErrorResponse"
+  /v2/video/{cloud_name}/video_canvas/applets:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    get:
+      x-speakeasy-mcp:
+        name: list-canvas-applets
+        title: List Video Canvas Applets
+      tags:
+        - Video Canvas
+      summary: List applets
+      description: Returns the account's saved Video Canvas applets as summaries, without their inputs, blocks, connections, or outputs.
+      operationId: listVideoCanvasApplets
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          description: comma-separated applet kinds to return (derived, create); defaults to derived
+          schema:
+            type: string
+            examples:
+              - derived,create
+      responses:
+        "200":
+          description: A list of Video Canvas applets.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoCanvasAppletsWrappedResponse"
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+    post:
+      x-speakeasy-mcp:
+        name: create-canvas-applet
+        title: Create Video Canvas Applet
+      tags:
+        - Video Canvas
+      summary: Create an applet
+      description: Creates an applet from its content (inputs, blocks, connections, and outputs). Cloudinary compiles the action blocks to validate them and returns the stored applet. For a derived applet, the compiled blocks are also saved as a named transformation.
+      operationId: createVideoCanvasApplet
+      x-cld-use-for-readme: true
+      requestBody:
+        description: The applet content to create.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoCanvasAppletContentPayload"
+      responses:
+        "201":
+          description: The created Video Canvas applet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoCanvasAppletDetailsWrappedResponse"
+        "400":
+          description: The applet content is invalid, for example a missing name, a reference to an unknown block, input, or output, or action blocks that can't be compiled into a valid transformation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/video_canvas/applets/{appletId}:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    get:
+      x-speakeasy-mcp:
+        name: get-canvas-applet
+        title: Get Video Canvas Applet
+      tags:
+        - Video Canvas
+      summary: Get an applet
+      description: Returns a single applet with its full content, including its inputs, blocks, connections, and outputs.
+      operationId: getVideoCanvasApplet
+      parameters:
+        - name: appletId
+          description: The server-generated id of the applet.
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: A Video Canvas applet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoCanvasAppletDetailsWrappedResponse"
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: No applet exists with the given id.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+    put:
+      x-speakeasy-mcp:
+        name: replace-canvas-applet
+        title: Replace Video Canvas Applet
+        idempotentHint: true
+      tags:
+        - Video Canvas
+      summary: Replace an applet's content
+      description: Replaces the full content of an existing applet and recompiles its action blocks to validate them. For a derived applet, its backing named transformation is also updated.
+      operationId: updateVideoCanvasApplet
+      parameters:
+        - name: appletId
+          description: The server-generated id of the applet.
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        description: The new applet content.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoCanvasAppletContentPayload"
+      responses:
+        "200":
+          description: The updated Video Canvas applet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoCanvasAppletDetailsWrappedResponse"
+        "400":
+          description: The applet content is invalid, for example a missing name, a reference to an unknown block, input, or output, action blocks that can't be compiled into a valid transformation, or an attempt to change the applet's kind.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: No applet exists with the given id.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+    delete:
+      x-speakeasy-mcp:
+        name: delete-canvas-applet
+        title: Delete Video Canvas Applet
+        idempotentHint: true
+      tags:
+        - Video Canvas
+      summary: Delete an applet
+      description: Deletes an applet and its stored content. For a derived applet, the named transformation that backs it isn't deleted, so delivery URLs and SDK calls that reference it keep working. To stop delivering the transformation, delete the named transformation separately.
+      operationId: deleteVideoCanvasApplet
+      parameters:
+        - name: appletId
+          description: The server-generated id of the applet.
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The applet was deleted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageWrappedResponse"
+        "401":
+          description: Authentication error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: No applet exists with the given id.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/live_streams:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    get:
+      x-speakeasy-mcp:
+        name: list-live-streams
+        title: List Live Streams
+      tags:
+        - Live Stream
+      summary: Get a list of live streams
+      operationId: getLiveStreams
+      x-cld-use-for-readme: true
+      responses:
+        "200":
+          description: A list of live streams
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStreamsWrappedResponse"
+              examples:
+                MyLiveStreamsWrappedResponse:
+                  $ref: "#/components/examples/MyLiveStreamsWrappedResponse"
+        "400":
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+    post:
+      x-speakeasy-mcp:
+        name: create-live-stream
+        title: Create Live Stream
+      tags:
+        - Live Stream
+      summary: Create a new live stream
+      operationId: createLiveStream
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LiveStreamCreatePayload"
+      responses:
+        "201":
+          description: Created live stream
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStreamWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 6ec0bd7f11c043da975e2a8ad9ebae0b
+                    data:
+                      id: 0bd7f11c043da975e2a8ad9ebae0b6ec
+                      name: My Live Stream
+                      input:
+                        type: rtmp
+                        uri: rtmp://live.cloudinary.com/streams
+                        stream_key: dh8bxtg97t9cns4bddoa
+                      status: idle
+                      outputs:
+                        - id: 8132d2dc5251432bb57f32ee55a336c1
+                          name: default hls
+                          type: hls
+                          uri: https://res.cloudinary.com/demo/video/live/live_stream_0bd7f11c043da975e2a8ad9ebae0b6ec_hls.m3u8
+                          created_at: 1712914020253
+                          updated_at: 1712914020253
+                        - id: 29b5cd6f54474bea9cec3834e763e12c
+                          name: default archive
+                          type: archive
+                          public_id: live_stream_0bd7f11c043da975e2a8ad9ebae0b6ec_archive
+                          created_at: 1712914020253
+                          updated_at: 1714378330476
+                      idle_timeout_sec: 120
+                      max_runtime_sec: 10800
+                      created_at: 1697265900621
+                      updated_at: 1697265900621
+        "400":
+          description: Bad request - invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/live_streams/{liveStreamId}:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+      - in: path
+        name: liveStreamId
+        schema:
+          type: string
+        required: true
+        description: live stream id
+    get:
+      x-speakeasy-mcp:
+        name: get-live-stream
+        title: Get Live Stream
+      tags:
+        - Live Stream
+      summary: Get a single live stream
+      operationId: getLiveStream
+      responses:
+        "200":
+          description: A live stream
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStreamWrappedResponse"
+              examples:
+                MyLiveStreamWrappedResponse:
+                  $ref: "#/components/examples/MyLiveStreamWrappedResponse"
+        "400":
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: Live stream not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+    patch:
+      x-speakeasy-mcp:
+        name: update-live-stream
+        title: Update Live Stream
+        idempotentHint: true
+      tags:
+        - Live Stream
+      summary: Update a live stream
+      operationId: updateLiveStream
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LiveStreamUpdatePayload"
+      responses:
+        "200":
+          description: A live stream
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStreamWrappedResponse"
+              examples:
+                MyUpdatedLiveStreamWrappedResponse:
+                  $ref: "#/components/examples/MyLiveStreamWrappedResponse"
+        "400":
+          description: Bad request - invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: Live stream not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+    delete:
+      x-speakeasy-mcp:
+        name: delete-live-stream
+        title: Delete Live Stream
+        idempotentHint: true
+      tags:
+        - Live Stream
+      summary: Delete a live stream
+      operationId: deleteLiveStream
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageWrappedResponse"
+        "400":
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: Live stream not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/live_streams/{liveStreamId}/activate:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+      - in: path
+        name: liveStreamId
+        schema:
+          type: string
+        required: true
+        description: live stream id
+    post:
+      x-speakeasy-mcp:
+        name: activate-live-stream
+        title: Activate Live Stream
+      tags:
+        - Live Stream
+      summary: Manually activate a live stream
+      operationId: activateLiveStream
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageWrappedResponse"
+        "400":
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: Live stream not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/live_streams/{liveStreamId}/idle:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+      - in: path
+        name: liveStreamId
+        schema:
+          type: string
+        required: true
+        description: live stream id
+    post:
+      x-speakeasy-mcp:
+        name: idle-live-stream
+        title: Idle Live Stream
+      tags:
+        - Live Stream
+      summary: Manually idle a live stream
+      operationId: idleLiveStream
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageWrappedResponse"
+        "400":
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: Live stream not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/live_streams/{liveStreamId}/outputs:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+      - in: path
+        name: liveStreamId
+        schema:
+          type: string
+        required: true
+        description: live stream id
+    get:
+      x-speakeasy-mcp:
+        name: list-live-stream-outputs
+        title: List Live Stream Outputs
+      tags:
+        - Live Stream
+      summary: Get a list of live stream outputs
+      operationId: getLiveStreamOutputs
+      responses:
+        "200":
+          description: A list of outputs for a live stream
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStreamOutputsWrappedResponse"
+              examples:
+                MyLiveStreamOutputsWrappedResponse:
+                  $ref: "#/components/examples/MyLiveStreamOutputsWrappedResponse"
+        "400":
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+    post:
+      x-speakeasy-mcp:
+        name: create-live-stream-output
+        title: Create Live Stream Output
+      tags:
+        - Live Stream
+      summary: Create a new live stream output
+      operationId: createLiveStreamOutput
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LiveStreamOutputCreatePayload"
+            examples:
+              MyLiveStreamOutputCreatePayload:
+                $ref: "#/components/examples/MyLiveStreamOutputCreatePayload"
+      responses:
+        "201":
+          description: Created live stream output
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStreamOutputWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 6ec0bd7f11c043da975e2a8ad9ebae0b
+                    data:
+                      id: f11c043da975e2a8ad9ebae0b6ec0bd7
+                      name: new youtube
+                      type: simulcast
+                      uri: rtmp://a.rtmp.youtube.com/live2
+                      stream_key: 43q7qmah2e1p83jhfpbs
+                      vendor: youtube
+                      created_at: 1697265900621
+                      updated_at: 1697265900621
+        "400":
+          description: Bad request - invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: Live stream not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/live_streams/{liveStreamId}/outputs/{liveStreamOutputId}:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+      - in: path
+        name: liveStreamId
+        schema:
+          type: string
+        required: true
+        description: live stream id
+      - in: path
+        name: liveStreamOutputId
+        schema:
+          type: string
+        required: true
+        description: live stream output id
+    get:
+      x-speakeasy-mcp:
+        name: get-live-stream-output
+        title: Get Live Stream Output
+      tags:
+        - Live Stream
+      summary: Get a single live stream output
+      operationId: getLiveStreamOutput
+      responses:
+        "200":
+          description: A live stream output
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStreamOutputWrappedResponse"
+              examples:
+                MyLiveStreamOutputWrappedResponse:
+                  $ref: "#/components/examples/MyLiveStreamOutputWrappedResponse"
+        "400":
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: Live stream output not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+    patch:
+      x-speakeasy-mcp:
+        name: update-live-stream-output
+        title: Update Live Stream Output
+        idempotentHint: true
+      tags:
+        - Live Stream
+      summary: Update a live stream output
+      operationId: updateLiveStreamOutput
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LiveStreamOutputUpdatePayload"
+            examples:
+              MyLiveStreamOutputUpdatePayload:
+                $ref: "#/components/examples/MyLiveStreamOutputUpdatePayload"
+      responses:
+        "200":
+          description: A live stream output
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStreamOutputWrappedResponse"
+              examples:
+                MyLiveStreamOutputWrappedResponse:
+                  $ref: "#/components/examples/MyLiveStreamOutputWrappedResponse"
+        "400":
+          description: Bad request - invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: Live stream output not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+    delete:
+      x-speakeasy-mcp:
+        name: delete-live-stream-output
+        title: Delete Live Stream Output
+        idempotentHint: true
+      tags:
+        - Live Stream
+      summary: Delete a live stream output
+      operationId: deleteLiveStreamOutput
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageWrappedResponse"
+        "400":
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: Live stream output not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/live_streams/{liveStreamId}/stats:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+      - in: path
+        name: liveStreamId
+        schema:
+          type: string
+        required: true
+        description: The ID of the live stream.
+      - in: query
+        name: from
+        schema:
+          type: integer
+          format: int64
+        description: The start of the time range, as a Unix timestamp in milliseconds. Must be within the last 30 days. Defaults to five minutes before the request.
+      - in: query
+        name: to
+        schema:
+          type: integer
+          format: int64
+        description: The end of the time range, as a Unix timestamp in milliseconds. Defaults to the time of the request.
+    get:
+      x-speakeasy-mcp:
+        name: get-live-stream-stats
+        title: Get Live Stream Stats
+        readOnlyHint: true
+      tags:
+        - Live Stream
+      summary: Get live stream input stats
+      description: Returns the input stats collected for a live stream during a time range, such as the incoming video and audio bitrates, the resolution and codecs declared by the streaming software, and the number of dropped frames. Stats are kept for 30 days. Returns an empty list when no stats were collected in the time range, for example when the stream wasn't receiving input.
+      operationId: getLiveStreamStats
+      responses:
+        "200":
+          description: The stats collected during the time range, oldest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStreamStatsWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 3c1f8e2a9b7d4e6f8a0b1c2d3e4f5a6b
+                    data:
+                      - collected_at: 1763548800000
+                        video_bitrate: 4500000
+                        video_codec: H264
+                        video_width: 1920
+                        video_height: 1080
+                        video_frame_rate: 30
+                        audio_bitrate: 128000
+                        bitrate_in_to_out_ratio: 0.98
+                        audio_codec: AAC
+                        audio_channels: 2
+                        audio_sample_rate: 48000
+                        client_frames_dropped: 0
+        "400":
+          description: Bad request. A time value isn't a number, `from` is later than `to`, or the time range is outside the last 30 days.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/live_streams/{liveStreamId}/health:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+      - in: path
+        name: liveStreamId
+        schema:
+          type: string
+        required: true
+        description: The ID of the live stream.
+      - in: query
+        name: from
+        schema:
+          type: integer
+          format: int64
+        description: The start of the time range to assess, as a Unix timestamp in milliseconds. Must be within the last 30 days. Defaults to 15 seconds before the request.
+      - in: query
+        name: to
+        schema:
+          type: integer
+          format: int64
+        description: The end of the time range to assess, as a Unix timestamp in milliseconds. Defaults to the time of the request.
+    get:
+      x-speakeasy-mcp:
+        name: get-live-stream-health
+        title: Get Live Stream Health
+        readOnlyHint: true
+      tags:
+        - Live Stream
+      summary: Get live stream health
+      description: Assesses the health of a live stream's input from the stats collected during a time range. The assessment compares the incoming video and audio bitrates to the bitrates expected for the stream's resolution, frame rate, and codecs, and also takes into account the ratio of incoming to outgoing bitrate and the number of dropped frames. By default, it covers the last 15 seconds, so you can poll it to monitor a stream while it runs.
+      operationId: getLiveStreamHealth
+      responses:
+        "200":
+          description: The health assessment for the time range.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStreamHealthWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 8d2e4f6a1b3c5d7e9f0a2b4c6d8e0f1a
+                    data:
+                      assessment: excellent
+        "400":
+          description: Bad request. A time value isn't a number, `from` is later than `to`, or the time range is outside the last 30 days.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: Live stream not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/live_streams/{liveStreamId}/analytics/metrics:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+      - in: path
+        name: liveStreamId
+        schema:
+          type: string
+        required: true
+        description: The ID of the live stream.
+    get:
+      x-speakeasy-mcp:
+        name: get-live-stream-viewer-metrics
+        title: Get Live Stream Viewer Metrics
+        readOnlyHint: true
+      tags:
+        - Live Stream
+      summary: Get live stream viewer metrics
+      description: >
+        Returns viewer metrics for the latest session of a live stream: how many
+        people are watching now, how many watched in total, and the average
+        watch time. A session runs from when the stream is activated until it
+        goes idle.
+
+
+        Viewer data is reported by the Cloudinary Video Player, which sends an
+        event when a viewer starts and stops watching the stream, unless the
+        player's `cloudinaryAnalytics` option is set to `false`. Viewers who
+        watch the stream in other players aren't counted.
+      operationId: getLiveStreamAnalyticsMetrics
+      responses:
+        "200":
+          description: The viewer metrics for the latest session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStreamAnalyticsMetricsWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 5a7c9e1b3d5f7a9c1e3b5d7f9a1c3e5b
+                    data:
+                      current_viewers_count: 12
+                      total_viewers_count: 48
+                      average_watch_time: 754000
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: The live stream doesn't exist, or it hasn't had a session yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/live_streams/{liveStreamId}/analytics/time_series:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+      - in: path
+        name: liveStreamId
+        schema:
+          type: string
+        required: true
+        description: The ID of the live stream.
+      - in: query
+        name: from
+        schema:
+          type: integer
+          format: int64
+        description: The start of the time range, as a Unix timestamp in milliseconds. Defaults to 15 seconds before the request.
+      - in: query
+        name: to
+        schema:
+          type: integer
+          format: int64
+        description: The end of the time range, as a Unix timestamp in milliseconds. Defaults to the time of the request. If the latest session has ended, the series stops at the end of the session.
+      - in: query
+        name: dimension
+        required: true
+        schema:
+          type: string
+        description: >
+          The metric to return. One of:
+
+          - `current_viewers_count`: the number of viewers watching at each
+          point.
+
+          - `total_viewers_count`: the number of viewers who started watching up
+          to each point.
+
+          - `average_watch_time`: the average watch time, in milliseconds, up to
+          each point.
+    get:
+      x-speakeasy-mcp:
+        name: get-live-stream-viewer-time-series
+        title: Get Live Stream Viewer Time Series
+        readOnlyHint: true
+      tags:
+        - Live Stream
+      summary: Get live stream viewer metrics over time
+      description: Returns one viewer metric for the latest session of a live stream as a time series, with a data point every five seconds from `from` to `to`. Use it to chart how the audience changed during the session. Viewer data comes from the Cloudinary Video Player, as described for the viewer metrics endpoint.
+      operationId: getLiveStreamAnalyticsTimeSeries
+      responses:
+        "200":
+          description: The time series, oldest point first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiveStreamAnalyticsTimeSeriesWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 2b4d6f8a0c2e4a6c8e0b2d4f6a8c0e2d
+                    data:
+                      - timestamp: 1763548800000
+                        value: 10
+                      - timestamp: 1763548805000
+                        value: 12
+                      - timestamp: 1763548810000
+                        value: 12
+        "400":
+          description: Bad request. `dimension` is missing or invalid, or a time value isn't a number.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: The live stream doesn't exist, or it hasn't had a session yet.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
   /v2/video/{cloud_name}/image_to_video/generate:
     parameters:
       - $ref: '#/components/parameters/cloud_name'
@@ -6678,6 +7908,416 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/ai_video_analysis:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-video
+        title: Analyze Video
+      tags:
+        - AI Video Analysis
+      summary: Create an AI Video Analysis job
+      description: Submits a stored video asset for visual analysis and returns a job you can poll for the result.
+      operationId: createAIVideoAnalysisJob
+      x-cld-use-for-readme: true
+      requestBody:
+        description: A JSON object with the video asset to analyze and optional analysis options.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AIVideoAnalysisPayload"
+            examples:
+              default:
+                value:
+                  video_asset_id: 2fb8263411604d13a5d33e7623edc750
+                  visual_transcription_prompt: focus on describing colors
+      responses:
+        "201":
+          description: AI Video Analysis job created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AIVideoAnalysisWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 6ec0bd7f11c043da975e2a8ad9ebae0b
+                    data:
+                      job_id: 550e8400e29b41d4a716446655440000
+                      status: pending
+        "400":
+          description: Bad request - validation or safety error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/ai_video_analysis/{jobId}:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+      - in: path
+        name: jobId
+        schema:
+          type: string
+        required: true
+        description: The AI Video Analysis job ID returned from the create endpoint.
+    get:
+      x-speakeasy-mcp:
+        name: get-video-analysis-job
+        title: Get Video Analysis Job
+      tags:
+        - AI Video Analysis
+      summary: Poll an AI Video Analysis job
+      description: Returns the current status of an analysis job. When the status is `completed`, the response includes the generated visual transcript file's asset details and delivery URL.
+      operationId: getAIVideoAnalysisJobStatus
+      responses:
+        "200":
+          description: Job status (pending, completed, or failed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AIVideoAnalysisWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 6ec0bd7f11c043da975e2a8ad9ebae0b
+                    data:
+                      job_id: 550e8400e29b41d4a716446655440000
+                      status: completed
+                      visual_transcription:
+                        asset_id: 9f8e7d6c5b4a30291807a6b5c4d3e2f1
+                        public_id: samples/sea-turtle.visual.transcript
+                        resource_type: raw
+                        delivery_type: upload
+                        url: https://res.cloudinary.com/demo/raw/upload/v1/samples/sea-turtle.visual.transcript
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+  /v2/video/{cloud_name}/elements/{videoAssetId}/{subkind}:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+      - in: path
+        name: videoAssetId
+        schema:
+          type: string
+        required: true
+        description: The asset ID of the video. This is the video's `asset_id`, not its public ID.
+      - in: path
+        name: subkind
+        schema:
+          type: string
+        required: true
+        description: >
+          The type of video element. One of:
+
+          - `poster`: the image shown before the video plays.
+
+          - `transcript`: the video's transcript, or a translation of it.
+
+          - `visual_transcript`: descriptions of what's shown in the video.
+
+          - `chapters`: the video's chapters. You can list and delete chapters,
+          but not upload them.
+    get:
+      x-speakeasy-mcp:
+        name: list-video-elements
+        title: List Video Elements
+        readOnlyHint: true
+      tags:
+        - Video Elements
+      summary: List a video's elements
+      description: Returns the elements of the given type that are attached to a video, such as its custom poster or its transcript files. Each element is a separate asset related to the video. Results are paginated; when `next_cursor` is returned, pass it as `cursor` to get the next page.
+      operationId: getVideoElements
+      x-cld-use-for-readme: true
+      parameters:
+        - in: query
+          name: cursor
+          schema:
+            type: string
+          description: The `next_cursor` value from a previous response, to get the next page of results.
+      responses:
+        "200":
+          description: The video's elements of the given type.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoElementsWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 54fa10b700125e701b4e1dd0570b9a63
+                    data:
+                      - type: visual_transcript
+                        asset_id: 3a4bf9a18670c7b24947bacb156b90e7
+                        public_id: samples/sea-turtle.visual.transcript
+                        metadata: {}
+        "400":
+          description: Bad request. The element type isn't supported.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: a59557e743338a5a26795a4bf7f600f6
+                    error:
+                      message: "validation failed: unrecognized video element subkind 'subtitles'"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 78fa2cbe6d2e16cdb9734f8c2b6de2c3
+                    error:
+                      message: "error while authenticating: api_secret mismatch"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: No video with this asset ID exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 591e30d43eadf7e9461c65bafd2a4930
+                    error:
+                      message: "resource not found: video '00000000000000000000000000000000' not found"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+    post:
+      x-speakeasy-mcp:
+        name: upload-video-element
+        title: Upload Video Element
+      tags:
+        - Video Elements
+      summary: Upload a video element
+      description: >
+        Uploads a file as a video element and attaches it to the video whose
+        asset ID you pass as `videoAssetId` in the path. The element is stored
+        as its own asset, in the same asset folder as the video, with a public
+        ID based on the video's public ID.
+
+
+        How to send the file depends on the element type:
+
+        - `poster`: send the image as `file` in a `multipart/form-data` request,
+        or send `{"url": "<image URL>"}` as `application/json` to upload it from
+        a URL. The poster's public ID is `<video public ID>_poster`.
+
+        - `transcript`: send a `.srt`, `.vtt`, or `.transcript` file as `file`
+        in a `multipart/form-data` request. Cloudinary converts it to its
+        `.transcript` format. To upload a translation, also send
+        `language_code`. The public ID is `<video public
+        ID>.<language_code>.transcript`, or `<video public ID>.transcript`
+        without a language code.
+
+        - `visual_transcript`: send a `.srt`, `.vtt`, or `.transcript` file as
+        `file` in a `multipart/form-data` request. Cloudinary converts it to its
+        `.transcript` format. The public ID is `<video public
+        ID>.visual.transcript`.
+
+
+        Files can be up to 30 MB. Chapters can't be uploaded.
+      operationId: uploadVideoElement
+      requestBody:
+        description: The element file, or for a poster, the URL of the image to upload.
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/VideoElementFileUpload"
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VideoElementURLUpload"
+            examples:
+              default:
+                value:
+                  url: https://res.cloudinary.com/demo/image/upload/sample.jpg
+      responses:
+        "200":
+          description: The element was uploaded and attached to the video.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoElementUploadWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 9e1a3c5e7b9d1f3a5c7e9b1d3f5a7c9e
+                    data:
+                      message: video element poster uploaded
+                      public_id: dog_poster
+                      asset_id: 43da975e2a8ad6ec0bd7f11c09ebae0b
+                      file_url: https://res.cloudinary.com/demo/image/upload/v1763548800/dog_poster.jpg
+        "400":
+          description: Bad request. For example, the element type can't be uploaded, or the file is missing, too large, or in an unsupported format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: b29592417bf6437233c9073f541a3ee6
+                    error:
+                      message: "bad request: transcript upload requires multipart form with file part"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 796aa421102594ce8c072c62bca3b0f4
+                    error:
+                      message: "error while authenticating: api_secret mismatch"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: No video with this asset ID exists.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 6b10e3e257f31f9ddd48cb2aa71a0ce9
+                    error:
+                      message: "resource not found: video '00000000000000000000000000000000' not found"
+        "500":
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+    delete:
+      x-speakeasy-mcp:
+        name: delete-video-elements
+        title: Delete Video Elements
+        destructiveHint: true
+      tags:
+        - Video Elements
+      summary: Delete video elements
+      description: Deletes elements of the given type from a video. By default, deletes all of the video's elements of that type, for example every transcript including translations. To delete a single element, pass its `assetId`. The element assets are deleted, not just detached from the video. The response confirms the request but doesn't list the deleted elements, so to check what's left, list the video's elements.
+      operationId: deleteVideoElement
+      parameters:
+        - in: query
+          name: assetId
+          required: false
+          schema:
+            type: string
+          description: The asset ID of a single element to delete, as returned when you list the video's elements. When omitted, deletes all elements of the given type for the video.
+      responses:
+        "200":
+          description: The elements were deleted, or the video had no elements of this type.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: d99c6557b8573bbb48c4a38ae3eb3dca
+                    data:
+                      message: video element transcript deleted
+        "400":
+          description: Bad request. The element type isn't supported.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: 6c367455025915942298d34c7ede6bf3
+                    error:
+                      message: "validation failed: unrecognized video element subkind 'subtitles'"
+        "401":
+          description: Authentication error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: dd92862fa230ff87d0a0893bac1c99c1
+                    error:
+                      message: "error while authenticating: api_secret mismatch"
+        "403":
+          description: Authorization error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+        "404":
+          description: No video with this asset ID exists, or the video has no element of this type with the given `assetId`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorWrappedResponse"
+              examples:
+                default:
+                  value:
+                    request_id: a761f913ec2477852cc0a77a28b276a8
+                    error:
+                      message: "resource not found: video element with asset id '00000000000000000000000000000000' not found for video"
         "500":
           description: Internal server error
           content:
@@ -7339,6 +8979,796 @@ paths:
           $ref: "#/components/responses/CollectionsNotFoundResponse"
         "500":
           $ref: "#/components/responses/CollectionsInternalServerErrorResponse"
+  /v2/analysis/{cloud_name}/analyze/ai_vision_general:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-ai-vision-general
+        title: Analyze AI Vision General
+      tags:
+        - Analysis
+      summary: Analyze - AI Vision General
+      description: The General mode serves a wide array of applications by providing detailed answers to diverse questions about an image. Users can inquire about any aspect of an image, such as identifying objects, understanding scenes, or interpreting text within the image.
+      operationId: analyze_ai_vision_general
+      x-cld-use-for-readme: true
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeAIVisionGeneralRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/AnalyzeAIVisionGeneralUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/AnalyzeAIVisionGeneralAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeAIVisionGeneralResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/ai_vision_moderation:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-ai-vision-moderation
+        title: Analyze AI Vision Moderation
+      tags:
+        - Analysis
+      summary: Analyze - AI Vision Moderation
+      description: The Moderation mode accepts multiple questions about an image, to which the response provides concise answers of "yes," "no," or "unknown." This functionality allows for a nuanced evaluation of whether the image adheres to specific content policies, creative specs, or aesthetic criteria.
+      operationId: analyze_ai_vision_moderation
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeAIVisionModerationRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/AnalyzeAIVisionModerationUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/AnalyzeAIVisionModerationAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeAIVisionModerationResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/ai_vision_tagging:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-ai-vision-tagging
+        title: Analyze AI Vision Tagging
+      tags:
+        - Analysis
+      summary: Analyze - AI Vision Tagging
+      description: The Tagging mode accepts a list of tag names along with their corresponding descriptions. If the image matches the description, which may encompass various elements, it will be appropriately tagged. This approach enables customers to align with their own brand taxonomy, offering a dynamic, flexible, and open method for image classification.
+      operationId: analyze_ai_vision_tagging
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeAIVisionTaggingRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/AnalyzeAIVisionTaggingUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/AnalyzeAIVisionTaggingAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeAIVisionTaggingResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/captioning:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-captioning
+        title: Analyze Captioning
+      tags:
+        - Analysis
+      summary: Analyze - Captioning
+      description: Provides a caption for an image.
+      operationId: analyze_captioning
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeCaptioningRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeCaptioningResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/cld_fashion:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-cld-fashion
+        title: Analyze Cld-Fashion
+      tags:
+        - Analysis
+      summary: Analyze - Cld-Fashion
+      description: Analyze an image using the [Cld-Fashion](https://cloudinary.com/documentation/cloudinary_ai_content_analysis_addon#ai_based_image_captioning) content-aware detection model. Cloudinary's fashion model is specifically dedicated to items of clothing. The response includes attributes of the clothing identified, for example whether the garment contains pockets, its material and the fastenings used.
+      operationId: analyze_cld_fashion
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeCldFashionRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeCldFashionResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/cld_text:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-cld-text
+        title: Analyze Cld-Text
+      tags:
+        - Analysis
+      summary: Analyze - Cld-Text
+      description: Analyze an image using the [Cld-Text](https://cloudinary.com/documentation/cloudinary_ai_content_analysis_addon#ai_based_image_captioning) content-aware detection model. Cloudinary's text model tells you if your image includes text, and where it's located. Used with image tagging, you can then search for images that contain blocks of text. Used with object-aware cropping, you can choose to keep only the text part, or specify a crop that avoids the text.
+      operationId: analyze_cld_text
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeCldTextRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeCldTextResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/coco:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-coco
+        title: Analyze Coco
+      tags:
+        - Analysis
+      summary: Analyze - Coco
+      description: Analyze an image using the [Coco](https://cloudinary.com/documentation/cloudinary_ai_content_analysis_addon#ai_based_image_captioning) content-aware detection model. The [Common Objects in Context](https://cocodataset.org/) model contains just 80 common objects.
+      operationId: analyze_coco
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeCocoRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeCocoResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/google_logo_detection:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-google-logo-detection
+        title: Analyze Google Logo Detection
+      tags:
+        - Analysis
+      summary: Analyze - Google Logo Detection
+      description: Detects popular product logos within an image.
+      operationId: analyze_google_logo_detection
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeGoogleLogoDetectionRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeGoogleLogoDetectionResponse"
+              examples:
+                default:
+                  value:
+                    data:
+                      entity: https://res.cloudinary.com/demo/image/upload/sample.jpg
+                      analysis:
+                        logo_annotations:
+                          - mid: /m/045c7b
+                            description: google
+                            score: 0.980325
+                            bounding_poly:
+                              vertices:
+                                - x: 12
+                                  y: 42
+                                - x: 439
+                                  y: 42
+                                - x: 439
+                                  y: 285
+                                - x: 12
+                                  y: 285
+                    request_id: 17c3b70c5096df0e77e838323abb7029
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+  /v2/analysis/{cloud_name}/analyze/google_tagging:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-google-tagging
+        title: Analyze Google Tagging
+      tags:
+        - Analysis
+      summary: Analyze - Google Tagging
+      description: Provides tags for an image using Google's tagging service.
+      operationId: analyze_google_tagging
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeGoogleTaggingRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeGoogleTaggingResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/human_anatomy:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-human-anatomy
+        title: Analyze Human Anatomy
+      tags:
+        - Analysis
+      summary: Analyze - Human Anatomy
+      description: Analyze an image using the [Human Anatomy](https://cloudinary.com/documentation/cloudinary_ai_content_analysis_addon#ai_based_image_captioning) content-aware detection model. Cloudinary's human anatomy model identifies parts of the human body in an image. It works best when the majority of a human body is detected in the image.
+      operationId: analyze_human_anatomy
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeHumanAnatomyRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeHumanAnatomyResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/image_quality:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-image-quality
+        title: Analyze Image Quality
+      tags:
+        - Analysis
+      summary: Analyze - Image Quality Analysis
+      description: Analyze an image using the [Image Quality Analysis](https://cloudinary.com/documentation/cloudinary_ai_content_analysis_addon#image_quality_analysis) model.
+      operationId: analyze_image_quality
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeImageQualityRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeImageQualityResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/lvis:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-lvis
+        title: Analyze Lvis
+      tags:
+        - Analysis
+      summary: Analyze - Lvis
+      description: Analyze an image using the [Lvis](https://cloudinary.com/documentation/cloudinary_ai_content_analysis_addon#ai_based_image_captioning) content-aware detection model. The [Large Vocabulary Instance Segmentation](https://www.lvisdataset.org/) model contains thousands of general objects.
+      operationId: analyze_lvis
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeLvisRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeLvisResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/shop_classifier:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-shop-classifier
+        title: Analyze Shop Classifier
+      tags:
+        - Analysis
+      summary: Analyze - Shop Classifier
+      description: Analyze an image using the [Shop Classifier](https://cloudinary.com/documentation/cloudinary_ai_content_analysis_addon#ai_based_image_captioning) content-aware detection model. Cloudinary's shop classifier model detects if the image is a product image taken in a studio, or if it's a natural image.
+      operationId: analyze_shop_classifier
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeShopClassifierRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeShopClassifierResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/unidet:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-unidet
+        title: Analyze Unidet
+      tags:
+        - Analysis
+      summary: Analyze - Unidet
+      description: Analyze an image using the [Unidet](https://cloudinary.com/documentation/cloudinary_ai_content_analysis_addon#ai_based_image_captioning) content-aware detection model. The [UniDet](https://github.com/xingyizhou/UniDet) model is a unified model, combining a number of object models, including [Objects365](https://www.objects365.org/overview.html), which focuses on diverse objects in the wild.
+      operationId: analyze_unidet
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeUnidetRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeUnidetResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/analyze/watermark_detection:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+    post:
+      x-speakeasy-mcp:
+        name: analyze-watermark-detection
+        title: Analyze Watermark Detection
+      tags:
+        - Analysis
+      summary: Analyze - Watermark Detection
+      description: Analyze an image using the [Watermark Detection](https://cloudinary.com/documentation/cloudinary_ai_content_analysis_addon#watermark_detection) detection model.
+      operationId: analyze_watermark_detection
+      requestBody:
+        required: true
+        description: A JSON object containing request parameters
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeWatermarkDetectionRequest"
+            examples:
+              UriExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeUriExample"
+              AssetIDExample:
+                $ref: "#/components/examples/ParameterlessAnalyzeAssetIDExample"
+      responses:
+        "200":
+          description: Analysis succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeWatermarkDetectionResponse"
+        "202":
+          $ref: "#/components/responses/AnalysisAcceptedResponse"
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
+      callbacks:
+        analysisNotification:
+          $ref: "#/components/callbacks/AnalysisNotification"
+  /v2/analysis/{cloud_name}/tasks/{task_id}:
+    parameters:
+      - $ref: '#/components/parameters/cloud_name'
+      - in: path
+        name: task_id
+        description: The ID of the analysis task
+        required: true
+        schema:
+          type: string
+        examples:
+          default:
+            value: 053f4bde4b933c8ecef23724ecde63b667c1ea21816d56c161c7ec1df6297da4b43109625650e9edf0f42152cc4cc32c8ad57824ac75ba8e05020f827c415559ac1248076a2d72c0a73af0479cca77eb
+    get:
+      x-speakeasy-mcp:
+        name: tasks-get-status
+        title: Get Analysis Task Status
+        readOnlyHint: true
+        idempotentHint: true
+      tags:
+        - Tasks
+      summary: Get analysis task status
+      description: Get the status of an analysis task.
+      operationId: get_analysis_task_status
+      security:
+        - basicAuth: []
+        - oauth2:
+            - query_analysis_tasks
+      responses:
+        "200":
+          description: Analysis task status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetTaskStatusResponse"
+              examples:
+                default:
+                  value:
+                    data:
+                      task_id: 053f4bde4b933c8ecef23724ecde63b667c1ea21816d56c161c7ec1df6297da4b43109625650e9edf0f42152cc4cc32c8ad57824ac75ba8e05020f827c415559ac1248076a2d72c0a73af0479cca77eb
+                      status: processing
+                    request_id: 17c3b70c5096df0e77e838323abb7029
+        "400":
+          $ref: "#/components/responses/AnalysisBadRequestResponse"
+        "401":
+          $ref: "#/components/responses/AnalysisUnauthorizedResponse"
+        "403":
+          $ref: "#/components/responses/AnalysisForbiddenResponse"
+        "404":
+          $ref: "#/components/responses/AnalysisNotFoundResponse"
+        "429":
+          $ref: "#/components/responses/AnalysisRateLimitedResponse"
+        "500":
+          $ref: "#/components/responses/AnalysisInternalServerErrorResponse"
 components:
   securitySchemes:
     basicAuth:
@@ -7356,6 +9786,9 @@ components:
             asset_management: Allows managing assets, including reading, updating, and deleting.
             upload: Allows uploading new assets.
             media_generation: Generate media
+            video: Use Video APIs
+            media_analysis: Analyze media
+            query_analysis_tasks: Query status of analysis tasks
   parameters:
     cloud_name:
       name: cloud_name
@@ -13476,16 +15909,19 @@ components:
             - gpt-image
             - nano-banana
             - ideogram
+            - mai-image
           description: |
             Model family:
             * `flux`: Photorealistic images (FLUX.2 Klein 9B / FLUX.2 Pro).
             * `recraft`: Vector and illustration (Recraft V3 / Recraft V4).
-            * `gpt-image`: Campaign and marketing images (GPT Image 1 Mini / GPT
-              Image 2).
+            * `gpt-image`: Campaign and marketing images (GPT Image 2.6 Flare /
+              GPT Image 2.6 Sunburst).
             * `nano-banana`: General purpose generation (Nano Banana 1 / Nano
               Banana 2).
             * `ideogram`: Realism, text rendering, and artistic generation
               (Ideogram V4).
+            * `mai-image`: Microsoft's image model (MAI Image 2.7 Flash / MAI
+              Image 2.7).
           examples:
             - flux
         tier:
@@ -13513,6 +15949,7 @@ components:
             - nano-banana-1
             - nano-banana-2
             - nano-banana-2-lite
+            - nano-banana-2.1
             - flux-2-klein-9b
             - flux-2-pro
             - flux-2-flash
@@ -13523,6 +15960,8 @@ components:
             - gpt-image-2
             - gpt-image-2.5-flare
             - gpt-image-2.5-sunburst
+            - gpt-image-2.6-flare
+            - gpt-image-2.6-sunburst
             - muse-image
             - mai-image-2.5
             - mai-image-2.5-pro
@@ -13535,9 +15974,12 @@ components:
             - qwen-image-3
             - ideogram-v4-base
             - ideogram-v4-turbo
+            - mai-image-2.7
+            - mai-image-2.7-flash
             - nano-banana-1-edit
             - nano-banana-2-edit
             - nano-banana-2-lite-edit
+            - nano-banana-2.1-edit
             - flux-2-klein-9b-edit
             - flux-2-pro-edit
             - flux-2-flash-edit
@@ -13547,6 +15989,8 @@ components:
             - gpt-image-2-edit
             - gpt-image-2.5-flare-edit
             - gpt-image-2.5-sunburst-edit
+            - gpt-image-2.6-flare-edit
+            - gpt-image-2.6-sunburst-edit
             - muse-image-edit
             - mai-image-2.5-edit
             - mai-image-2.5-pro-edit
@@ -13555,6 +15999,8 @@ components:
             - seedream-5-lite-edit
             - grok-imagine-image-2.0-low-edit
             - qwen-image-3-edit
+            - mai-image-2.7-edit
+            - mai-image-2.7-flash-edit
           description: |
             Exact model identifier; overrides family/tier when provided. The
             `-edit` models accept reference images and are selectable only on
@@ -14314,6 +16760,993 @@ components:
             - 6ec0bd7f11c043da975e2a8ad9ebae0b
         error:
           $ref: "#/components/schemas/MessageWrappedResponseData"
+    VideoCanvasBlockPayload:
+      type: object
+      description: |
+        A node on the canvas. Most blocks are action groups; a kind ending in
+        `_input` or `_output` marks a boundary block, and `preview_node` marks a
+        preview tap.
+      required:
+        - id
+        - kind
+        - metadata
+      properties:
+        id:
+          type: string
+          description: Client-supplied id, unique within the applet.
+          examples:
+            - speed
+        kind:
+          type: string
+          description: |
+            Either a special type or the name of a group of actions, and it
+            determines how `content` is read. Special types: a kind ending in
+            `_input` or `_output` is a boundary block (content is an
+            `{"input":...}`/`{"output":...}` reference) and `preview_node` is a
+            preview tap (no content). Any other value is an action group whose
+            content is an array of serializer actions; the exact string (e.g.
+            `group`) only names the actions for the UI and has no backend role
+            beyond that grouping.
+          examples:
+            - group
+        content:
+          description: |
+            For an action group, an ordered array of serializer action items
+            (opaque to this service), e.g. `[{"actionType":"scale","dimensions":{"width":200}}]`.
+            The groups are concatenated in connection order and encoded into a
+            Cloudinary transformation. The action item format (actionType and its
+            fields) is defined by the JSON Schema at
+            https://production-transformations-bff.cloudinary.com/schemas/transformation.json.
+            For an input boundary block (kind ending in `_input`) it references a
+            declared input (`{"input":"<inputId>"}`); for an output boundary block
+            (kind ending in `_output`) a declared output (`{"output":"<outputId>"}`).
+          examples:
+            -   - actionType: scale
+                  dimensions:
+                    width: 200
+                - actionType: blur
+                  strength: 500
+        metadata:
+          $ref: "#/components/schemas/VideoCanvasBlockMetadata"
+    VideoCanvasBlockMetadata:
+      type: object
+      description: Editor state of a block
+      additionalProperties: false
+      required:
+        - position_x
+        - position_y
+      properties:
+        position_x:
+          type: number
+          format: double
+          examples:
+            - 120
+        position_y:
+          type: number
+          format: double
+          examples:
+            - 80
+    VideoCanvasConnectionPayload:
+      type: object
+      description: |
+        A directed edge between two block ports. Endpoints reference blocks by
+        their client-supplied id. Connections define the order in which action
+        groups are applied.
+      required:
+        - id
+        - source_block_id
+        - source_port_id
+        - target_block_id
+        - target_port_id
+      properties:
+        id:
+          type: string
+          description: Client-supplied id, unique within the applet.
+          examples:
+            - c1
+        source_block_id:
+          type: string
+          description: Client-supplied id of the source block.
+          examples:
+            - in
+        source_port_id:
+          type: string
+          description: The output port on the source block.
+          examples:
+            - out
+        target_block_id:
+          type: string
+          description: Client-supplied id of the target block.
+          examples:
+            - speed
+        target_port_id:
+          type: string
+          description: The input port on the target block.
+          examples:
+            - in
+    VideoCanvasInputPayload:
+      type: object
+      description: A declared parameter of the applet. Its id can be referenced by the serializer inline as `$<id>`.
+      required:
+        - id
+        - kind
+        - state
+      properties:
+        id:
+          type: string
+          description: Client-supplied id. Must match `^[a-zA-Z_][a-zA-Z0-9_]*$` and be at most 64 characters.
+          examples:
+            - source
+        kind:
+          type: string
+          description: The value type of the input.
+          enum:
+            - video
+            - image
+            - text
+          examples:
+            - video
+        state:
+          type: string
+          description: How the caller supplies the value. `required` means the caller must provide it, `optional` uses `value` as an overridable default, and `hidden` bakes `value` in and does not expose it to callers.
+          enum:
+            - required
+            - optional
+            - hidden
+          examples:
+            - required
+        value:
+          type: string
+          description: The default (for `optional`) or fixed (for `hidden`) value.
+        label:
+          type: string
+          description: A human-readable label for the input.
+          examples:
+            - Source video
+    VideoCanvasOutputPayload:
+      type: object
+      description: A declared result of the applet.
+      required:
+        - id
+        - kind
+      properties:
+        id:
+          type: string
+          description: Client-supplied id, unique within the applet.
+          examples:
+            - result
+        kind:
+          type: string
+          description: The type of the result.
+          enum:
+            - image
+            - video
+            - video_player
+            - raw
+          examples:
+            - video
+        label:
+          type: string
+          description: A human-readable label for the output.
+          examples:
+            - Scaled video
+    VideoCanvasAppletContentPayload:
+      type: object
+      description: |
+        The full content of a Video Canvas applet: its inputs, blocks,
+        connections, and outputs. The blocks are ordered by the connections and
+        their action-group content is compiled to validate it. For derived
+        applets, the result is saved as a Cloudinary named transformation;
+        create applets don't get one.
+      required:
+        - name
+        - blocks
+      properties:
+        name:
+          type: string
+          description: A display name for the applet.
+          examples:
+            - Scale to 200px
+        description:
+          type: string
+          description: An optional description of what the applet does.
+        kind:
+          type: string
+          description: Applet kind. Derived applets compile into a named transformation; create applets do not. Omit on update to keep the current kind. Switching to create leaves an existing named transformation as is; switching to derived creates or redefines it.
+          enum:
+            - derived
+            - create
+          default: derived
+        inputs:
+          type: array
+          description: The applet's declared parameters.
+          items:
+            $ref: "#/components/schemas/VideoCanvasInputPayload"
+        blocks:
+          type: array
+          description: The nodes on the canvas.
+          items:
+            $ref: "#/components/schemas/VideoCanvasBlockPayload"
+        connections:
+          type: array
+          description: The directed edges between block ports.
+          items:
+            $ref: "#/components/schemas/VideoCanvasConnectionPayload"
+        outputs:
+          type: array
+          description: The applet's declared results.
+          items:
+            $ref: "#/components/schemas/VideoCanvasOutputPayload"
+      examples:
+        - name: Scale to 200px
+          description: Downscale the source video
+          inputs:
+            - id: source
+              kind: video
+              state: required
+              label: Source video
+          blocks:
+            - id: in
+              kind: video_input
+              content:
+                input: source
+              metadata:
+                position_x: 0
+                position_y: 0
+            - id: speed
+              kind: group
+              content:
+                - actionType: scale
+                  dimensions:
+                    width: 200
+              metadata:
+                position_x: 200
+                position_y: 0
+            - id: out
+              kind: video_output
+              content:
+                output: result
+              metadata:
+                position_x: 400
+                position_y: 0
+          connections:
+            - id: c1
+              source_block_id: in
+              source_port_id: out
+              target_block_id: speed
+              target_port_id: in
+            - id: c2
+              source_block_id: speed
+              source_port_id: out
+              target_block_id: out
+              target_port_id: in
+          outputs:
+            - id: result
+              kind: video
+              label: Scaled video
+    VideoCanvasAppletResponse:
+      type: object
+      description: A summary of a saved applet, without its content.
+      properties:
+        id:
+          type: string
+          description: The server-generated, immutable applet id.
+        name:
+          type: string
+          description: The applet's display name.
+        description:
+          type: string
+          description: The applet's description.
+        kind:
+          type: string
+          enum:
+            - derived
+            - create
+        named_transformation:
+          type: string
+          description: The name of the named transformation that backs a derived applet. Omitted for create applets.
+        created_at:
+          type: integer
+          description: Creation time, as a Unix timestamp in milliseconds.
+          format: int64
+        updated_at:
+          type: integer
+          description: Last-modified time, as a Unix timestamp in milliseconds.
+          format: int64
+    VideoCanvasBlockResponse:
+      type: object
+      description: A node on the canvas, as returned in a response.
+      properties:
+        id:
+          type: string
+          description: The client-supplied block id.
+        kind:
+          type: string
+          description: The block kind (see the block payload for how kind is interpreted).
+        content:
+          description: Block content; mirrors the payload shape (an action-group array or a boundary reference object).
+        metadata:
+          $ref: "#/components/schemas/VideoCanvasBlockMetadata"
+    VideoCanvasConnectionResponse:
+      type: object
+      description: A directed edge between two block ports, as returned in a response.
+      properties:
+        id:
+          type: string
+          description: The client-supplied connection id.
+        source_block_id:
+          type: string
+          description: The client-supplied id of the source block.
+        source_port_id:
+          type: string
+          description: The output port on the source block.
+        target_block_id:
+          type: string
+          description: The client-supplied id of the target block.
+        target_port_id:
+          type: string
+          description: The input port on the target block.
+    VideoCanvasInputResponse:
+      type: object
+      description: A declared parameter of the applet, as returned in a response.
+      properties:
+        id:
+          type: string
+          description: The client-supplied input id.
+        kind:
+          type: string
+          description: The value type of the input.
+          enum:
+            - video
+            - image
+            - text
+        state:
+          type: string
+          description: How the caller supplies the value.
+          enum:
+            - required
+            - optional
+            - hidden
+        value:
+          type: string
+          description: The default or fixed value, if any.
+        label:
+          type: string
+          description: A human-readable label for the input.
+    VideoCanvasOutputResponse:
+      type: object
+      description: A declared result of the applet, as returned in a response.
+      properties:
+        id:
+          type: string
+          description: The client-supplied output id.
+        kind:
+          type: string
+          description: The type of the result.
+          enum:
+            - image
+            - video
+            - video_player
+            - raw
+        label:
+          type: string
+          description: A human-readable label for the output.
+    VideoCanvasAppletDetailsResponse:
+      type: object
+      description: A saved applet with its full content.
+      properties:
+        id:
+          type: string
+          description: The server-generated, immutable applet id.
+        name:
+          type: string
+          description: The applet's display name.
+        description:
+          type: string
+          description: The applet's description.
+        kind:
+          type: string
+          enum:
+            - derived
+            - create
+        named_transformation:
+          type: string
+          description: The name of the named transformation that backs a derived applet. Omitted for create applets.
+        created_at:
+          type: integer
+          description: Creation time, as a Unix timestamp in milliseconds.
+          format: int64
+        updated_at:
+          type: integer
+          description: Last-modified time, as a Unix timestamp in milliseconds.
+          format: int64
+        inputs:
+          type: array
+          description: The applet's declared parameters.
+          items:
+            $ref: "#/components/schemas/VideoCanvasInputResponse"
+        blocks:
+          type: array
+          description: The nodes on the canvas.
+          items:
+            $ref: "#/components/schemas/VideoCanvasBlockResponse"
+        connections:
+          type: array
+          description: The directed edges between block ports.
+          items:
+            $ref: "#/components/schemas/VideoCanvasConnectionResponse"
+        outputs:
+          type: array
+          description: The applet's declared results.
+          items:
+            $ref: "#/components/schemas/VideoCanvasOutputResponse"
+    VideoCanvasAppletDetailsWrappedResponse:
+      type: object
+      description: A response envelope wrapping a single applet with its content.
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          description: A unique id for the request, useful when contacting support.
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          $ref: "#/components/schemas/VideoCanvasAppletDetailsResponse"
+    VideoCanvasAppletsWrappedResponse:
+      type: object
+      description: A response envelope wrapping a list of applet summaries.
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          description: A unique id for the request, useful when contacting support.
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          type: array
+          description: The list of applet summaries.
+          items:
+            $ref: "#/components/schemas/VideoCanvasAppletResponse"
+    LiveStreamsWrappedResponse:
+      type: object
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          type:
+            - array
+            - "null"
+          items:
+            $ref: "#/components/schemas/LiveStreamResponse"
+    LiveStreamWrappedResponse:
+      type: object
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          $ref: "#/components/schemas/LiveStreamResponse"
+    LiveStreamOutputsWrappedResponse:
+      type: object
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          type:
+            - array
+            - "null"
+          items:
+            $ref: "#/components/schemas/LiveStreamOutputResponse"
+    LiveStreamOutputWrappedResponse:
+      type: object
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          $ref: "#/components/schemas/LiveStreamOutputResponse"
+    LiveStreamResponse:
+      type: object
+      required:
+        - id
+        - name
+        - input
+        - status
+        - outputs
+        - idle_timeout_sec
+        - max_runtime_sec
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          examples:
+            - 0bd7f11c043da975e2a8ad9ebae0b6ec
+        name:
+          type:
+            - string
+            - "null"
+          examples:
+            - My first stream
+        input:
+          $ref: "#/components/schemas/LiveStreamInputResponse"
+        status:
+          type: string
+          examples:
+            - idle
+        outputs:
+          type:
+            - array
+            - "null"
+          items:
+            $ref: "#/components/schemas/LiveStreamOutputResponse"
+        embedded_captions:
+          type: array
+          items:
+            $ref: "#/components/schemas/LiveStreamEmbeddedCaption"
+        idle_timeout_sec:
+          type: integer
+          examples:
+            - 120
+        max_runtime_sec:
+          type: integer
+          examples:
+            - 10800
+        created_at:
+          type: integer
+          format: int64
+          examples:
+            - 1697265900621
+        updated_at:
+          type: integer
+          format: int64
+          examples:
+            - 1697265900621
+    LiveStreamInputResponse:
+      type: object
+      required:
+        - type
+        - uri
+      properties:
+        type:
+          type: string
+          examples:
+            - rtmp
+        uri:
+          type: string
+          examples:
+            - rtmp://live.cloudinary.com/streams
+        stream_key:
+          type:
+            - string
+            - "null"
+          examples:
+            - dh8bxtg97t9cns4bddoa
+    LiveStreamOutputResponse:
+      type: object
+      required:
+        - id
+        - name
+        - type
+        - created_at
+        - updated_at
+      properties:
+        id:
+          type: string
+          examples:
+            - f11c043da975e2a8ad9ebae0b6ec0bd7
+        name:
+          type:
+            - string
+            - "null"
+          examples:
+            - main stream
+        type:
+          type: string
+          examples:
+            - hls
+        uri:
+          type:
+            - string
+            - "null"
+          examples:
+            - https://res.cloudinary.com/demo/video/live/f11c043da975e2a8ad9ebae0b6ec0bd7.m3u8
+        stream_key:
+          type:
+            - string
+            - "null"
+          examples:
+            - f11c043da975e2a8ad9ebae0b6ec0bd7
+        vendor:
+          type:
+            - string
+            - "null"
+          examples:
+            - youtube
+        asset_folder:
+          type:
+            - string
+            - "null"
+          examples:
+            - live_streams
+        public_id:
+          type:
+            - string
+            - "null"
+          examples:
+            - main_stream_archive
+        created_at:
+          type: integer
+          format: int64
+          examples:
+            - 1697265900621
+        updated_at:
+          type: integer
+          format: int64
+          examples:
+            - 1697265900621
+    LiveStreamCreatePayload:
+      type: object
+      required:
+        - input
+      properties:
+        name:
+          type: string
+          examples:
+            - My first stream
+        input:
+          $ref: "#/components/schemas/LiveStreamInputCreatePayload"
+        idle_timeout_sec:
+          type:
+            - integer
+            - "null"
+          examples:
+            - 120
+        max_runtime_sec:
+          type:
+            - integer
+            - "null"
+          examples:
+            - 10800
+        embedded_captions:
+          type:
+            - array
+            - "null"
+          items:
+            $ref: "#/components/schemas/LiveStreamEmbeddedCaption"
+    LiveStreamInputCreatePayload:
+      type: object
+      required:
+        - type
+      properties:
+        type:
+          type: string
+          examples:
+            - rtmp
+    LiveStreamEmbeddedCaption:
+      type: object
+      required:
+        - caption_channel
+        - language_code
+        - language_description
+      properties:
+        caption_channel:
+          type: integer
+          examples:
+            - 1
+        language_code:
+          type: string
+          description: ISO 639-2 language code
+          examples:
+            - eng
+        language_description:
+          type: string
+          examples:
+            - English
+    LiveStreamOutputCreatePayload:
+      type: object
+      required:
+        - type
+      properties:
+        name:
+          type:
+            - string
+            - "null"
+          examples:
+            - main stream
+        type:
+          type: string
+          examples:
+            - hls
+        uri:
+          type:
+            - string
+            - "null"
+          examples:
+            - rtmp://a.rtmp.youtube.com/live2
+        stream_key:
+          type:
+            - string
+            - "null"
+          examples:
+            - f11c043da975e2a8ad9ebae0b6ec0bd7
+        vendor:
+          type:
+            - string
+            - "null"
+          examples:
+            - youtube
+        asset_folder:
+          type:
+            - string
+            - "null"
+          examples:
+            - live_streams
+        public_id:
+          type:
+            - string
+            - "null"
+          examples:
+            - main_stream_archive
+    LiveStreamUpdatePayload:
+      type: object
+      properties:
+        name:
+          type:
+            - string
+            - "null"
+          examples:
+            - My first stream
+        idle_timeout_sec:
+          type:
+            - integer
+            - "null"
+          examples:
+            - 120
+        max_runtime_sec:
+          type:
+            - integer
+            - "null"
+          examples:
+            - 10800
+        embedded_captions:
+          type:
+            - array
+            - "null"
+          items:
+            $ref: "#/components/schemas/LiveStreamEmbeddedCaption"
+    LiveStreamOutputUpdatePayload:
+      type: object
+      properties:
+        name:
+          type:
+            - string
+            - "null"
+          examples:
+            - main stream
+        uri:
+          type:
+            - string
+            - "null"
+          examples:
+            - rtmp://a.rtmp.youtube.com/live2
+        stream_key:
+          type:
+            - string
+            - "null"
+          examples:
+            - f11c043da975e2a8ad9ebae0b6ec0bd7
+        asset_folder:
+          type:
+            - string
+            - "null"
+          examples:
+            - live_streams
+        public_id:
+          type:
+            - string
+            - "null"
+          examples:
+            - main_stream_archive
+    LiveStreamStatsResponse:
+      type: object
+      description: The input stats of a live stream at one point in time.
+      required:
+        - collected_at
+        - video_bitrate
+        - video_codec
+        - video_width
+        - video_height
+        - video_frame_rate
+        - audio_bitrate
+        - bitrate_in_to_out_ratio
+        - audio_codec
+        - audio_channels
+        - audio_sample_rate
+        - client_frames_dropped
+      properties:
+        collected_at:
+          type: integer
+          format: int64
+          description: When the stats were collected, as a Unix timestamp in milliseconds.
+        video_bitrate:
+          type: integer
+          description: The measured bitrate of the incoming video, in bits per second.
+        video_codec:
+          type: string
+          description: The video codec declared by the streaming software, for example `H264`.
+        video_width:
+          type: integer
+          description: The video width declared by the streaming software, in pixels.
+        video_height:
+          type: integer
+          description: The video height declared by the streaming software, in pixels.
+        video_frame_rate:
+          type: integer
+          description: The video frame rate declared by the streaming software, in frames per second.
+        audio_bitrate:
+          type: integer
+          description: The measured bitrate of the incoming audio, in bits per second.
+        bitrate_in_to_out_ratio:
+          type: number
+          format: double
+          description: The measured ratio of the stream's incoming bitrate to its outgoing bitrate.
+        audio_codec:
+          type: string
+          description: The audio codec declared by the streaming software, for example `AAC`.
+        audio_channels:
+          type: integer
+          description: The number of audio channels declared by the streaming software.
+        audio_sample_rate:
+          type: integer
+          description: The audio sample rate declared by the streaming software, in hertz.
+        client_frames_dropped:
+          type: integer
+          description: A running total of the frames that the streaming software dropped. To see how many frames were dropped between two entries, subtract the earlier value from the later one.
+    LiveStreamHealthResponse:
+      type: object
+      description: The health assessment of a live stream.
+      required:
+        - assessment
+      properties:
+        assessment:
+          type: string
+          description: >
+            The health of the stream's input during the time range. One of:
+
+            - `excellent`: the input meets or nearly meets the expected quality.
+
+            - `good`: the input is acceptable but below the expected quality.
+
+            - `poor`: the input is well below the expected quality, or one of
+            the measures is very low.
+
+            - `offline`: there weren't enough stats in the time range to assess
+            the stream, for example because it isn't receiving input.
+          examples:
+            - excellent
+    LiveStreamHealthWrappedResponse:
+      type: object
+      description: A response envelope wrapping a live stream health assessment.
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          description: A unique id for the request, useful when contacting support.
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          $ref: "#/components/schemas/LiveStreamHealthResponse"
+    LiveStreamAnalyticsMetricsResponse:
+      type: object
+      description: Viewer metrics for the latest session of a live stream.
+      required:
+        - current_viewers_count
+        - total_viewers_count
+        - average_watch_time
+      properties:
+        current_viewers_count:
+          type: integer
+          description: The number of unique viewers watching the stream now. Always `0` when the session has ended.
+          examples:
+            - 12
+        total_viewers_count:
+          type: integer
+          description: The number of unique viewers who watched the stream during the session.
+          examples:
+            - 48
+        average_watch_time:
+          type: integer
+          format: int64
+          description: The average time that viewers watched the stream during the session, in milliseconds. Views still in progress count up to the time of the request.
+          examples:
+            - 754000
+    LiveStreamAnalyticsMetricsWrappedResponse:
+      type: object
+      description: A response envelope wrapping live stream viewer metrics.
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          description: A unique id for the request, useful when contacting support.
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          $ref: "#/components/schemas/LiveStreamAnalyticsMetricsResponse"
+    LiveStreamAnalyticsTimeSeriesResponse:
+      type: array
+      description: The data points of the time series, oldest first.
+      items:
+        type: object
+        description: One data point of the time series.
+        required:
+          - timestamp
+          - value
+        properties:
+          timestamp:
+            type: integer
+            format: int64
+            description: The time of the data point, as a Unix timestamp in milliseconds.
+          value:
+            type: integer
+            description: The value of the requested metric at that time. For `average_watch_time`, the value is in milliseconds.
+    LiveStreamAnalyticsTimeSeriesWrappedResponse:
+      type: object
+      description: A response envelope wrapping a live stream viewer time series.
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          description: A unique id for the request, useful when contacting support.
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          $ref: "#/components/schemas/LiveStreamAnalyticsTimeSeriesResponse"
+    LiveStreamStatsWrappedResponse:
+      type: object
+      description: A response envelope wrapping a list of live stream stats.
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          description: A unique id for the request, useful when contacting support.
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          type: array
+          description: The stats collected during the time range, oldest first.
+          items:
+            $ref: "#/components/schemas/LiveStreamStatsResponse"
     ImageToVideoGeneratePayload:
       type: object
       required:
@@ -14494,6 +17927,200 @@ components:
             - "null"
           description: The prompt text describing the motion or scene to generate.
           maxLength: 1000
+    AIVideoAnalysisPayload:
+      type: object
+      required:
+        - video_asset_id
+      properties:
+        visual_transcription_prompt:
+          type: string
+          description: A natural-language instruction that guides the description style or focus, for example `focus on describing colors`. If omitted, a default prompt is used.
+        video_asset_id:
+          type: string
+          description: Cloudinary asset ID of the input video to analyze.
+    AIVideoAnalysisResponse:
+      type: object
+      required:
+        - job_id
+        - status
+      properties:
+        job_id:
+          type: string
+          description: Unique identifier of the analysis job, used to poll for the result.
+          examples:
+            - 550e8400e29b41d4a716446655440000
+        status:
+          type: string
+          description: Current status of the analysis job.
+          enum:
+            - pending
+            - completed
+            - failed
+          examples:
+            - pending
+        visual_transcription:
+          $ref: "#/components/schemas/AIVideoAnalysisVisualTranscription"
+        message:
+          type: string
+          description: Error message when the analysis has failed.
+    AIVideoAnalysisVisualTranscription:
+      type:
+        - object
+        - "null"
+      description: Details of the generated visual transcript file, stored as a raw asset in your product environment (present when the status is `completed`).
+      properties:
+        asset_id:
+          type: string
+          description: Cloudinary asset ID of the visual transcript file.
+        public_id:
+          type: string
+          description: Cloudinary public ID of the visual transcript file.
+        resource_type:
+          type: string
+          description: Cloudinary resource type of the visual transcript file.
+        delivery_type:
+          type: string
+          description: Cloudinary delivery type of the visual transcript file.
+        url:
+          type: string
+          description: HTTPS URL of the visual transcript file.
+    AIVideoAnalysisWrappedResponse:
+      type: object
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          description: A unique id for the request, useful when contacting support.
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          $ref: "#/components/schemas/AIVideoAnalysisResponse"
+    VideoElementsWrappedResponse:
+      type: object
+      description: A response envelope wrapping a page of video elements.
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          description: A unique id for the request, useful when contacting support.
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        next_cursor:
+          type: string
+          description: A cursor for the next page of results. Pass it as `cursor` in your next request. When there are no more results, it's `null`.
+          examples:
+            - da975e2a8ad9ebae0b6ec0bd7f11c043d
+        data:
+          type:
+            - array
+            - "null"
+          description: The video's elements of the requested type.
+          items:
+            $ref: "#/components/schemas/VideoElementResponse"
+    VideoElementResponse:
+      type: object
+      description: A video element. Each element is an asset related to the video.
+      required:
+        - type
+        - asset_id
+        - public_id
+        - metadata
+      properties:
+        type:
+          type: string
+          description: The type of the element, for example `poster` or `transcript`.
+          examples:
+            - poster
+        asset_id:
+          type: string
+          description: The asset ID of the element. Use it to delete this element.
+          examples:
+            - 43da975e2a8ad6ec0bd7f11c09ebae0b
+        public_id:
+          type: string
+          description: The public ID of the element asset.
+          examples:
+            - dog_poster
+        metadata:
+          type: object
+          description: Extra information about the element, for example the `language_code` of a translated transcript. Empty when there's none.
+          examples:
+            - language_code: es
+    VideoElementFileUpload:
+      type: object
+      description: The element file to upload, sent as `multipart/form-data`.
+      required:
+        - file
+      properties:
+        file:
+          type: string
+          description: The element file. For a poster, an image. For a transcript or visual transcript, a `.srt`, `.vtt`, or `.transcript` file. Up to 30 MB.
+          contentMediaType: application/octet-stream
+        language_code:
+          type: string
+          description: For a transcript only, the language of the transcript, for example `en` or `de`. The uploaded transcript's public ID is then `<video public ID>.<language_code>.transcript`. Don't send this field for other element types.
+          examples:
+            - de
+    VideoElementURLUpload:
+      type: object
+      description: The URL of a poster image to upload, sent as `application/json`. Only posters can be uploaded from a URL.
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          format: uri
+          description: The URL of the image to upload as the video's poster.
+          examples:
+            - https://res.cloudinary.com/demo/image/upload/sample.jpg
+    VideoElementUploadWrappedResponse:
+      type: object
+      description: A response envelope wrapping the result of a video element upload.
+      required:
+        - request_id
+        - data
+      properties:
+        request_id:
+          type: string
+          description: A unique id for the request, useful when contacting support.
+          examples:
+            - 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          $ref: "#/components/schemas/VideoElementUploadResponse"
+    VideoElementUploadResponse:
+      type: object
+      description: The uploaded element.
+      required:
+        - message
+        - public_id
+        - asset_id
+        - file_url
+      properties:
+        message:
+          type: string
+          description: A confirmation message, for example `video element poster uploaded`.
+          examples:
+            - video element poster uploaded
+        public_id:
+          type: string
+          description: The public ID of the uploaded element asset.
+          examples:
+            - dog_poster
+        asset_id:
+          type: string
+          description: The asset ID of the uploaded element.
+          examples:
+            - 43da975e2a8ad6ec0bd7f11c09ebae0b
+        file_url:
+          type: string
+          format: uri
+          description: The secure delivery URL of the uploaded element asset.
+          examples:
+            - https://res.cloudinary.com/demo/image/upload/v1763548800/dog_poster.jpg
     Contract.CreateCollectionRequestPayload:
       type: object
       required:
@@ -15290,6 +18917,775 @@ components:
           description: Confirmation that the public page was deleted.
           examples:
             - Public page deleted successfully.
+    Source:
+      type: object
+      properties:
+        asset_id:
+          type: string
+          description: The asset ID to analyze
+          examples:
+            - e12345b5c456c8901bbb0efc00c0fcf
+        uri:
+          type: string
+          format: uri
+          description: The URI of the asset to analyze
+          examples:
+            - https://res.cloudinary.com/demo/image/upload/sample.jpg
+      oneOf:
+        - required:
+            - asset_id
+        - required:
+            - uri
+    BaseAnalyzeRequest:
+      properties:
+        source:
+          $ref: "#/components/schemas/Source"
+        async:
+          type: boolean
+          description: >-
+            Whether to perform the analysis asynchronously.
+
+            If true, the response is returned immediately and analysis is done
+            in the background.
+
+            Once complete, a webhook notification will be sent to the specified
+            URL and/or to the URLs defined in the Webhook Notifications settings
+            of your Cloudinary Console.
+        notification_url:
+          type: string
+          description: The webhook URL to notify when the analysis is complete. Only relevant when async is set to true.
+          examples:
+            - https://path.to/webhook
+      required:
+        - source
+    AnalyzeAIVisionGeneralRequest:
+      allOf:
+        - $ref: "#/components/schemas/BaseAnalyzeRequest"
+        - type: object
+          properties:
+            prompts:
+              type: array
+              description: One or more prompts of open questions or tasks with an open answer
+              items:
+                type: string
+              minItems: 1
+              maxItems: 10
+              examples:
+                -   - Please describe this image in detail
+                    - Does this image contain an animal?
+    AnalyzeAIVisionModerationRequest:
+      allOf:
+        - $ref: "#/components/schemas/BaseAnalyzeRequest"
+        - type: object
+          properties:
+            rejection_questions:
+              type: array
+              description: A list of yes/no questions
+              items:
+                type: string
+                examples:
+                  - Does the image contain any violent activity?
+              minItems: 1
+              maxItems: 10
+    AnalyzeAIVisionTaggingRequest:
+      allOf:
+        - $ref: "#/components/schemas/BaseAnalyzeRequest"
+        - type: object
+          properties:
+            tag_definitions:
+              type: array
+              items:
+                type: object
+                properties:
+                  name:
+                    type: string
+                    description: The name of the tag to apply. This can be any string and does not affect the decision process
+                    examples:
+                      - cigarettes
+                  description:
+                    type: string
+                    description: A description to be used by the AI to determine whether the tag should be applied
+                    examples:
+                      - Does the image contain a pack of cigarettes?
+                required:
+                  - name
+                  - description
+              minItems: 1
+              maxItems: 10
+              examples:
+                -   - name: cigarettes
+                      description: Does the image contain a pack of cigarettes?
+          required:
+            - tag_definitions
+    AnalyzeCaptioningRequest:
+      $ref: "#/components/schemas/BaseAnalyzeRequest"
+    AnalyzeCldFashionRequest:
+      $ref: "#/components/schemas/BaseAnalyzeRequest"
+    AnalyzeCldTextRequest:
+      $ref: "#/components/schemas/BaseAnalyzeRequest"
+    AnalyzeCocoRequest:
+      $ref: "#/components/schemas/BaseAnalyzeRequest"
+    AnalyzeGoogleLogoDetectionRequest:
+      $ref: "#/components/schemas/BaseAnalyzeRequest"
+    AnalyzeGoogleTaggingRequest:
+      $ref: "#/components/schemas/BaseAnalyzeRequest"
+    AnalyzeHumanAnatomyRequest:
+      $ref: "#/components/schemas/BaseAnalyzeRequest"
+    AnalyzeImageQualityRequest:
+      $ref: "#/components/schemas/BaseAnalyzeRequest"
+    AnalyzeLvisRequest:
+      $ref: "#/components/schemas/BaseAnalyzeRequest"
+    AnalyzeShopClassifierRequest:
+      $ref: "#/components/schemas/BaseAnalyzeRequest"
+    AnalyzeUnidetRequest:
+      $ref: "#/components/schemas/BaseAnalyzeRequest"
+    AnalyzeWatermarkDetectionRequest:
+      $ref: "#/components/schemas/BaseAnalyzeRequest"
+    BaseAnalyzeResponse:
+      allOf:
+        - $ref: "#/components/schemas/LimitsResponse"
+        - type: object
+          properties:
+            request_id:
+              type: string
+              examples:
+                - 17c3b70c5096df0e77e838323abb7029
+    AnalyzeAIVisionGeneralResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/AIVisionGeneralAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    AIVisionGeneralAnalysisData:
+      type: object
+      properties:
+        responses:
+          type: array
+          items:
+            type: object
+            properties:
+              value:
+                type: string
+          examples:
+            -   - value: The image contains one cat.
+                - value: The cat is on top of the table.
+        model_version:
+          type: integer
+          examples:
+            - 1
+      required:
+        - responses
+    AnalyzeAIVisionModerationResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/AIVisionModerationAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    AIVisionModerationAnalysisData:
+      type: object
+      properties:
+        responses:
+          type: array
+          items:
+            type: object
+            properties:
+              prompt:
+                type: string
+              value:
+                type: string
+                enum:
+                  - 'yes'
+                  - 'no'
+                  - unknown
+          examples:
+            -   - prompt: Does the image contain any violent activity?
+                  value: 'no'
+                - prompt: Is there any nudity in the image?
+                  value: 'yes'
+        model_version:
+          type: integer
+          examples:
+            - 1
+      required:
+        - responses
+    AnalyzeAIVisionTaggingResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/AIVisionTaggingAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    AIVisionTaggingAnalysisData:
+      type: object
+      properties:
+        tags:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+          examples:
+            -   - name: cat
+                - name: table
+        model_version:
+          type: integer
+          examples:
+            - 1
+      required:
+        - tags
+    AnalyzeCaptioningResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/CaptioningAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    CaptioningAnalysisData:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            caption:
+              type: string
+          required:
+            - caption
+          examples:
+            - caption: A cat sitting on a table
+        model_version:
+          type: integer
+          examples:
+            - 1
+      required:
+        - data
+    AnalyzeCldFashionResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/CldFashionAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    CldFashionAnalysisData:
+      type: object
+      properties:
+        tags:
+          type: object
+        model_version:
+          type: integer
+          examples:
+            - 1
+      required:
+        - tags
+    AnalyzeCldTextResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/CldTextAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    CldTextAnalysisData:
+      type: object
+      properties:
+        tags:
+          type: object
+        model_version:
+          type: integer
+          examples:
+            - 1
+      required:
+        - tags
+    AnalyzeCocoResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/CocoAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    CocoAnalysisData:
+      type: object
+      properties:
+        tags:
+          type: object
+        model_version:
+          type: integer
+          examples:
+            - 1
+      required:
+        - tags
+    AnalyzeGoogleLogoDetectionResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/GoogleLogoDetectionAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    GoogleLogoDetectionAnalysisData:
+      type: object
+      properties:
+        logo_annotations:
+          type: array
+          items:
+            type: object
+            properties:
+              mid:
+                type: string
+              description:
+                type: string
+              score:
+                type: number
+              bounding_poly:
+                type: object
+                properties:
+                  vertices:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        x:
+                          type: integer
+                        y:
+                          type: integer
+            required:
+              - description
+              - score
+              - bounding_poly
+      required:
+        - logo_annotations
+      examples:
+        - logo_annotations:
+            - mid: /m/045c7b
+              description: google
+              score: 0.980325
+              bounding_poly:
+                vertices:
+                  - x: 12
+                    y: 42
+                  - x: 439
+                    y: 42
+                  - x: 439
+                    y: 285
+                  - x: 12
+                    y: 285
+    AnalyzeGoogleTaggingResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/GoogleTaggingAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    GoogleTaggingAnalysisData:
+      type: object
+      properties:
+        label_annotations:
+          type: object
+          properties:
+            labels:
+              type: array
+              items:
+                type: object
+                properties:
+                  label:
+                    type: string
+                  score:
+                    type: number
+                required:
+                  - label
+                  - score
+          examples:
+            - labels:
+                - label: cat
+                  score: 0.9
+                - label: table
+                  score: 0.8
+      required:
+        - label_annotations
+    AnalyzeHumanAnatomyResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/HumanAnatomyAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    HumanAnatomyAnalysisData:
+      type: object
+      properties:
+        tags:
+          type: object
+        model_version:
+          type: integer
+          examples:
+            - 1
+      required:
+        - tags
+    AnalyzeImageQualityResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/ImageQualityAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    ImageQualityAnalysisData:
+      type: object
+      properties:
+        quality:
+          type: string
+          examples:
+            - medium
+        score:
+          type: number
+          examples:
+            - 0.45218
+        confidence:
+          type: number
+          examples:
+            - 0.8
+        model_version:
+          type: integer
+          examples:
+            - 1
+    AnalyzeLvisResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/LvisAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    LvisAnalysisData:
+      type: object
+      properties:
+        tags:
+          type: object
+        model_version:
+          type: integer
+          examples:
+            - 1
+      required:
+        - tags
+    AnalyzeShopClassifierResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/ShopClassifierAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    ShopClassifierAnalysisData:
+      type: object
+      properties:
+        tags:
+          type: object
+        model_version:
+          type: integer
+          examples:
+            - 1
+      required:
+        - tags
+    AnalyzeUnidetResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/UnidetAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    UnidetAnalysisData:
+      type: object
+      properties:
+        tags:
+          type: object
+        model_version:
+          type: integer
+          examples:
+            - 1
+      required:
+        - tags
+    AnalyzeWatermarkDetectionResponse:
+      allOf:
+        - type: object
+          properties:
+            data:
+              properties:
+                entity:
+                  type: string
+                analysis:
+                  $ref: "#/components/schemas/WatermarkDetectionAnalysisData"
+        - $ref: "#/components/schemas/BaseAnalyzeResponse"
+    WatermarkDetectionAnalysisData:
+      type: object
+      properties:
+        detections:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+                examples:
+                  - banner
+              confidence:
+                type: number
+                examples:
+                  - 0.99
+            required:
+              - name
+              - confidence
+          examples:
+            -   - name: banner
+                  confidence: 0.99
+        model_version:
+          type: integer
+          examples:
+            - 1
+    AnalysisTaskStatus:
+      type: string
+      description: The status of an async task
+      enum:
+        - pending
+        - processing
+        - completed
+        - failed
+    LimitsResponse:
+      type:
+        - object
+        - "null"
+      properties:
+        limits:
+          $ref: "#/components/schemas/LimitsObject"
+    LimitsObject:
+      type:
+        - object
+        - "null"
+      title: limits_object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            title: limit
+            properties:
+              type:
+                $ref: "#/components/schemas/AnalysisFeature"
+              used_by_request:
+                type:
+                  - integer
+                  - "null"
+                description: The amount of quota used by the current request
+              remaining:
+                type:
+                  - integer
+                  - "null"
+                description: The remaining quota
+              limit:
+                type:
+                  - integer
+                  - "null"
+                description: The total quota limit
+              reset_time:
+                type:
+                  - string
+                  - "null"
+                format: date-time
+                description: Time in UTC when the limit will be reset
+            required:
+              - type
+          examples:
+            -   - type: ai_vision
+                  used_by_request: 123
+                  remaining: 500
+                  limit: 10000
+                  reset_time: 2024-01-20T12:34:56Z
+    AnalysisFeature:
+      type: string
+      enum:
+        - google_tagging
+        - object_detection
+        - ai_vision
+    AnalysisErrorCategory:
+      type: string
+      enum:
+        - user_error
+        - auth_error
+        - server_error
+        - rate_limit_error
+    AsyncOperationAcceptedResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            task_id:
+              type: string
+            status:
+              $ref: "#/components/schemas/AnalysisTaskStatus"
+          required:
+            - task_id
+            - status
+        request_id:
+          type: string
+          examples:
+            - 17c3b70c5096df0e77e838323abb7029
+      examples:
+        - data:
+            task_id: 053f4bde4b933c8ecef23724ecde63b667c1ea21816d56c161c7ec1df6297da4b43109625650e9edf0f42152cc4cc32c8ad57824ac75ba8e05020f827c415559ac1248076a2d72c0a73af0479cca77eb
+            status: pending
+          request_id: 17c3b70c5096df0e77e838323abb7029
+    BaseWebhookPayload:
+      description: Base payload for webhook notifications
+      allOf:
+        - $ref: "#/components/schemas/AnalysisErrorResponse"
+        - $ref: "#/components/schemas/LimitsResponse"
+        - type: object
+          properties:
+            operation_name:
+              type: string
+              examples:
+                - analyze
+            operation_type:
+              type: string
+              enum:
+                - single
+                - bulk
+            notification_type:
+              type: string
+              examples:
+                - analyze
+            request_id:
+              type: string
+              examples:
+                - 17c3b70c5096df0e77e838323abb7029
+            task_id:
+              type: string
+              examples:
+                - 053f4bde4b933c8ecef23724ecde63b667c1ea21816d56c161c7ec1df6297da4b43109625650e9edf0f42152cc4cc32c8ad57824ac75ba8e05020f827c415559ac1248076a2d72c0a73af0479cca77eb
+            http_status:
+              type: integer
+              examples:
+                - 200
+    AnalysisWebhookPayload:
+      description: Payload for webhook notifications for analysis operations
+      allOf:
+        - $ref: "#/components/schemas/BaseWebhookPayload"
+        - type: object
+          properties:
+            data:
+              type: object
+    GetTaskStatusResponse:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            task_id:
+              type: string
+              examples:
+                - 053f4bde4b933c8ecef23724ecde63b667c1ea21816d56c161c7ec1df6297da4b43109625650e9edf0f42152cc4cc32c8ad57824ac75ba8e05020f827c415559ac1248076a2d72c0a73af0479cca77eb
+            status:
+              $ref: "#/components/schemas/AnalysisTaskStatus"
+          required:
+            - status
+          examples:
+            - task_id: 053f4bde4b933c8ecef23724ecde63b667c1ea21816d56c161c7ec1df6297da4b43109625650e9edf0f42152cc4cc32c8ad57824ac75ba8e05020f827c415559ac1248076a2d72c0a73af0479cca77eb
+              status: processing
+        request_id:
+          type: string
+          examples:
+            - 17c3b70c5096df0e77e838323abb7029
+    AnalysisErrorResponse:
+      type: object
+      properties:
+        error:
+          $ref: "#/components/schemas/ErrorObject"
+    ErrorObject:
+      type:
+        - object
+        - "null"
+      properties:
+        category:
+          $ref: "#/components/schemas/AnalysisErrorCategory"
+        code:
+          type: string
+          examples:
+            - MA_00001
+        message:
+          type: string
+          examples:
+            - missing parameters
+        details:
+          type: object
+          examples:
+            - parameters:
+                - uri
+                - analysis_type
+        request_id:
+          type: string
+          examples:
+            - 17c3b70c5096df0e77e838323abb7029
+      examples:
+        - category: user_error
+          code: MA_00001
+          message: missing parameters
+          details:
+            parameters:
+              - param1
+              - param2
+          request_id: 17c3b70c5096df0e77e838323abb7029
   requestBodies:
     upload_request_body:
       description: The file to upload and associated parameters.
@@ -15434,12 +19830,22 @@ components:
                   code: MG_00500
                   message: internal error
                 request_id: 17c3b70c5096df0e77e838323abb7029
-    ModelUnavailableResponse:
-      description: Model unavailable.
+    ProviderUnavailableResponse:
+      description: The model provider failed or timed out.
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorResponse"
+          examples:
+            ProviderUnavailable:
+              summary: Model provider unavailable
+              description: The model provider failed or did not answer in time; retrying later may succeed.
+              value:
+                error:
+                  category: server_error
+                  code: MG_00504
+                  message: The model provider is unavailable or did not respond in time. Try again later.
+                request_id: 17c3b70c5096df0e77e838323abb7029
     ForbiddenResponse:
       description: Forbidden.
       content:
@@ -15536,6 +19942,51 @@ components:
                 description: Human-readable description of the error.
                 examples:
                   - Internal server error. Please try again later.
+    AnalysisAcceptedResponse:
+      description: Analysis accepted
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AsyncOperationAcceptedResponse"
+    AnalysisBadRequestResponse:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AnalysisErrorResponse"
+    AnalysisUnauthorizedResponse:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AnalysisErrorResponse"
+    AnalysisForbiddenResponse:
+      description: Forbidden
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AnalysisErrorResponse"
+    AnalysisNotFoundResponse:
+      description: Not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AnalysisErrorResponse"
+    AnalysisRateLimitedResponse:
+      description: Rate limited
+      content:
+        application/json:
+          schema:
+            title: RateLimitedResponse
+            allOf:
+              - $ref: "#/components/schemas/AnalysisErrorResponse"
+              - $ref: "#/components/schemas/LimitsResponse"
+    AnalysisInternalServerErrorResponse:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AnalysisErrorResponse"
   examples:
     RestoreResourcesFullRestoreExample:
       summary: Successful restore of multiple assets
@@ -16065,5 +20516,238 @@ components:
           - severity: blocking
             text: "Your Image Generation credits are used up (50 of 50). This request did not generate an image. This is not a rate limit: retrying now returns this same response, and it changes only once credits are added, or the quota renews on plans that renew. Stop and tell the user their credits are finished, show them this link to add credits or review the plan: https://console.cloudinary.com/app/image/generation/plans, and once the balance changes re-run this same request unchanged."
         request_id: 17c3b70c5096df0e77e838323abb7029
+    MyLiveStreamWrappedResponse:
+      summary: My Live Stream Response
+      value:
+        request_id: 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          id: 0bd7f11c043da975e2a8ad9ebae0b6ec
+          name: My Live Stream
+          input:
+            type: rtmp
+            uri: rtmp://live.cloudinary.com/streams
+            stream_key: dh8bxtg97t9cns4bddoa
+          status: idle
+          outputs:
+            - id: 8132d2dc5251432bb57f32ee55a336c1
+              name: default hls
+              type: hls
+              uri: https://res.cloudinary.com/demo/video/live/live_stream_0bd7f11c043da975e2a8ad9ebae0b6ec_hls.m3u8
+              created_at: 1712914020253
+              updated_at: 1712914020253
+            - id: 29b5cd6f54474bea9cec3834e763e12c
+              name: default archive
+              type: archive
+              public_id: live_stream_0bd7f11c043da975e2a8ad9ebae0b6ec_archive
+              created_at: 1712914020253
+              updated_at: 1714378330476
+          idle_timeout_sec: 120
+          max_runtime_sec: 10800
+          created_at: 1697265900621
+          updated_at: 1697265900621
+    MyLiveStreamsWrappedResponse:
+      summary: My Live Streams Response
+      value:
+        request_id: 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          - id: 0bd7f11c043da975e2a8ad9ebae0b6ec
+            name: My Live Stream 1
+            input:
+              type: rtmp
+              uri: rtmp://live.cloudinary.com/streams
+              stream_key: dh8bxtg97t9cns4bddoa
+            status: idle
+            outputs:
+              - id: 8132d2dc5251432bb57f32ee55a336c1
+                name: default hls
+                type: hls
+                uri: https://res.cloudinary.com/demo/video/live/live_stream_0bd7f11c043da975e2a8ad9ebae0b6ec_hls.m3u8
+                created_at: 1712914020253
+                updated_at: 1712914020253
+              - id: 29b5cd6f54474bea9cec3834e763e12c
+                name: default archive
+                type: archive
+                public_id: live_stream_0bd7f11c043da975e2a8ad9ebae0b6ec_archive
+                created_at: 1712914020253
+                updated_at: 1714378330476
+            idle_timeout_sec: 120
+            max_runtime_sec: 10800
+            created_at: 1697265900621
+            updated_at: 1697265900621
+          - id: 92aa375287aa4f2b82be628060c46f43
+            name: My Live Stream 2
+            input:
+              type: rtmp
+              uri: rtmp://live.cloudinary.com/streams
+              stream_key: 48224ec768164e11a685a558605f52f5
+            status: idle
+            outputs:
+              - id: 2c5e87b0648c4767acd93ea66d34a3c0
+                name: default hls
+                type: hls
+                uri: https://res.cloudinary.com/demo/video/live/live_stream_92aa375287aa4f2b82be628060c46f43_hls.m3u8
+                created_at: 1712914020253
+                updated_at: 1712914020253
+              - id: bb55ab0c159445df93cffbfc1d3a85db
+                name: default archive
+                type: archive
+                public_id: live_stream_92aa375287aa4f2b82be628060c46f43_archive
+                created_at: 1712914020253
+                updated_at: 1714378330476
+            idle_timeout_sec: 120
+            max_runtime_sec: 10800
+            created_at: 1697265900621
+            updated_at: 1697265900621
+    MyLiveStreamOutputWrappedResponse:
+      summary: My Live Stream Output Wrapped Response
+      value:
+        request_id: 6ec0bd7f11c043da975e2a8ad9ebae0b
+        data:
+          id: f11c043da975e2a8ad9ebae0b6ec0bd7
+          name: new youtube
+          type: simulcast
+          uri: rtmp://a.rtmp.youtube.com/live2
+          stream_key: 43q7qmah2e1p83jhfpbs
+          vendor: youtube
+          created_at: 1697265900621
+          updated_at: 1697265900621
+    MyLiveStreamOutputsWrappedResponse:
+      summary: My Live Stream Outputs Response
+      value:
+        request_id: 2f9754330d613b998bb572696869b1ed
+        data:
+          - id: 2c5e87b0648c4767acd93ea66d34a3c0
+            name: default hls
+            type: hls
+            uri: https://res.cloudinary.com/demo/video/live/live_stream_0bd7f11c043da975e2a8ad9ebae0b6ec_hls.m3u8
+            created_at: 1714480579982
+            updated_at: 1714480579982
+          - id: bb55ab0c159445df93cffbfc1d3a85db
+            name: default archive
+            type: archive
+            public_id: 92aa375287aa_archive
+            created_at: 1714480579982
+            updated_at: 1714480579982
+          - id: 54434dddf7d44ed7abf55ca34ec70527
+            name: new youtube
+            type: simulcast
+            uri: rtmp://a.rtmp.youtube.com/live2
+            stream_key: 43q7qmah2e1p83jhfpbs
+            vendor: youtube
+            created_at: 1715859923186
+            updated_at: 1715859923186
+    MyLiveStreamOutputCreatePayload:
+      summary: My Live Stream Output Create Payload
+      value:
+        name: new youtube
+        type: simulcast
+        uri: rtmp://a.rtmp.youtube.com/live2
+        stream_key: 43q7qmah2e1p83jhfpbs
+        vendor: youtube
+    MyLiveStreamOutputUpdatePayload:
+      summary: My Live Stream Output Update Payload
+      value:
+        name: new youtube
+        uri: rtmp://a.rtmp.youtube.com/live2
+        stream_key: 43q7qmah2e1p83jhfpbs
+    ParameterlessAnalyzeUriExample:
+      summary: Passing an image URL to be analyzed
+      value:
+        source:
+          uri: https://res.cloudinary.com/demo/image/upload/sample.jpg
+    ParameterlessAnalyzeAssetIDExample:
+      summary: Passing an asset ID to be analyzed
+      value:
+        source:
+          asset_id: e12345b5c456c8901bbb0efc00c0fcf
+    AnalyzeAIVisionGeneralUriExample:
+      summary: Passing an image URL to AI Vision General
+      value:
+        source:
+          uri: https://res.cloudinary.com/demo/image/upload/sample.jpg
+        prompts:
+          - Describe this image in detail
+          - Does this image contain an insect?
+    AnalyzeAIVisionGeneralAssetIDExample:
+      summary: Passing an asset ID to AI Vision General
+      value:
+        source:
+          asset_id: e12345b5c456c8901bbb0efc00c0fcf
+        prompts:
+          - Describe this image in detail
+          - Does this image contain an insect?
+    AnalyzeAIVisionModerationUriExample:
+      summary: Passing an image URL to AI Vision Moderation
+      value:
+        source:
+          uri: https://res.cloudinary.com/demo/image/upload/sample.jpg
+        rejection_questions:
+          - Does this image contain any violent activity?
+          - Is there any nudity in the image?
+    AnalyzeAIVisionModerationAssetIDExample:
+      summary: Passing an asset ID to AI Vision Moderation
+      value:
+        source:
+          asset_id: e12345b5c456c8901bbb0efc00c0fcf
+        rejection_questions:
+          - Does this image contain any violent activity?
+          - Is there any nudity in the image?
+    AnalyzeAIVisionTaggingUriExample:
+      summary: Passing an image URL to AI Vision Tagging
+      value:
+        source:
+          uri: https://res.cloudinary.com/demo/image/upload/sample.jpg
+        tag_definitions:
+          - name: cigarettes
+            description: Does the image contain a pack of cigarettes?
+          - name: furniture
+            description: Does the image contain any tables, chairs, couches or sofas?
+    AnalyzeAIVisionTaggingAssetIDExample:
+      summary: Passing an asset ID to AI Vision Tagging
+      value:
+        source:
+          asset_id: e12345b5c456c8901bbb0efc00c0fcf
+        tag_definitions:
+          - name: cigarettes
+            description: Does the image contain a pack of cigarettes?
+          - name: furniture
+            description: Does the image contain any tables, chairs, couches or sofas?
+  callbacks:
+    AnalysisNotification:
+      "{$request.body#/notification_url}":
+        post:
+          x-speakeasy-ignore: true
+          summary: Analysis notification
+          operationId: analysis_notification
+          description: Sent to the `notification_url` of an asynchronous analysis request when the analysis is complete.
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: "#/components/schemas/AnalysisWebhookPayload"
+                examples:
+                  default:
+                    value:
+                      operation_name: analyze_google_tagging
+                      operation_type: single
+                      notification_type: analyze
+                      request_id: 17c3b70c5096df0e77e838323abb7029
+                      task_id: 053f4bde4b933c8ecef23724ecde63b667c1ea21816d56c161c7ec1df6297da4b43109625650e9edf0f42152cc4cc32c8ad57824ac75ba8e05020f827c415559ac1248076a2d72c0a73af0479cca77eb
+                      http_status: 200
+                      data:
+                        entity: https://res.cloudinary.com/demo/image/upload/sample.jpg
+                        analysis:
+                          label_annotations:
+                            labels:
+                              - label: cat
+                                score: 0.9
+                              - label: table
+                                score: 0.8
+          responses:
+            "200":
+              description: The notification was received.
+            4XX:
+              description: The notification was not accepted.
 x-speakeasy-globals:
   parameters: []

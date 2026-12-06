@@ -45,7 +45,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.V2.Generate.Item.Text_to_image
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 422 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.RateLimitedResponseResponse">When receiving a 429 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 500 status code</exception>
-        /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 502 status code</exception>
+        /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 504 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Soenneker.Cloudinary.OpenApiClient.Models.GenerateImageFromImagesSuccessResponse?> PostAsync(global::Soenneker.Cloudinary.OpenApiClient.Models.GenerateImageRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -64,7 +64,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.V2.Generate.Item.Text_to_image
                 { "422", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "429", global::Soenneker.Cloudinary.OpenApiClient.Models.RateLimitedResponseResponse.CreateFromDiscriminatorValue },
                 { "500", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
-                { "502", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "504", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "4XX", global::Soenneker.OpenApi.Generated.OpenApiRawError.CreateFromDiscriminatorValue },
                 { "5XX", global::Soenneker.OpenApi.Generated.OpenApiRawError.CreateFromDiscriminatorValue },
             };

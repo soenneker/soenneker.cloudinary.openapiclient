@@ -2,7 +2,11 @@
 #pragma warning disable CS0618
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
+using Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Ai_video_analysis;
+using Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Elements;
 using Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Image_to_video;
+using Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Live_streams;
+using Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Video_canvas;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
@@ -15,10 +19,30 @@ namespace Soenneker.Cloudinary.OpenApiClient.V2.Video.Item
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class WithCloudNameItemRequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The ai_video_analysis property</summary>
+        public global::Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Ai_video_analysis.Ai_video_analysisRequestBuilder Ai_video_analysis
+        {
+            get => new global::Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Ai_video_analysis.Ai_video_analysisRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The elements property</summary>
+        public global::Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Elements.ElementsRequestBuilder Elements
+        {
+            get => new global::Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Elements.ElementsRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The image_to_video property</summary>
         public global::Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Image_to_video.Image_to_videoRequestBuilder Image_to_video
         {
             get => new global::Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Image_to_video.Image_to_videoRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The live_streams property</summary>
+        public global::Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Live_streams.Live_streamsRequestBuilder Live_streams
+        {
+            get => new global::Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Live_streams.Live_streamsRequestBuilder(PathParameters, RequestAdapter);
+        }
+        /// <summary>The video_canvas property</summary>
+        public global::Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Video_canvas.Video_canvasRequestBuilder Video_canvas
+        {
+            get => new global::Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.Video_canvas.Video_canvasRequestBuilder(PathParameters, RequestAdapter);
         }
         /// <summary>
         /// Instantiates a new <see cref="global::Soenneker.Cloudinary.OpenApiClient.V2.Video.Item.WithCloudNameItemRequestBuilder"/> and sets the default values.

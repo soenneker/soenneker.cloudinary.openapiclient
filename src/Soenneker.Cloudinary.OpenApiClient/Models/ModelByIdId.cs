@@ -19,6 +19,10 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         #pragma warning disable CS1591
         NanoBanana2Lite,
         #pragma warning restore CS1591
+        [EnumMember(Value = "nano-banana-2.1")]
+        #pragma warning disable CS1591
+        NanoBanana21,
+        #pragma warning restore CS1591
         [EnumMember(Value = "flux-2-klein-9b")]
         #pragma warning disable CS1591
         Flux2Klein9B,
@@ -58,6 +62,14 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         [EnumMember(Value = "gpt-image-2.5-sunburst")]
         #pragma warning disable CS1591
         GptImage25Sunburst,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "gpt-image-2.6-flare")]
+        #pragma warning disable CS1591
+        GptImage26Flare,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "gpt-image-2.6-sunburst")]
+        #pragma warning disable CS1591
+        GptImage26Sunburst,
         #pragma warning restore CS1591
         [EnumMember(Value = "muse-image")]
         #pragma warning disable CS1591
@@ -107,6 +119,14 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         #pragma warning disable CS1591
         IdeogramV4Turbo,
         #pragma warning restore CS1591
+        [EnumMember(Value = "mai-image-2.7")]
+        #pragma warning disable CS1591
+        MaiImage27,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "mai-image-2.7-flash")]
+        #pragma warning disable CS1591
+        MaiImage27Flash,
+        #pragma warning restore CS1591
         [EnumMember(Value = "nano-banana-1-edit")]
         #pragma warning disable CS1591
         NanoBanana1Edit,
@@ -118,6 +138,10 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         [EnumMember(Value = "nano-banana-2-lite-edit")]
         #pragma warning disable CS1591
         NanoBanana2LiteEdit,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "nano-banana-2.1-edit")]
+        #pragma warning disable CS1591
+        NanoBanana21Edit,
         #pragma warning restore CS1591
         [EnumMember(Value = "flux-2-klein-9b-edit")]
         #pragma warning disable CS1591
@@ -155,6 +179,14 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         #pragma warning disable CS1591
         GptImage25SunburstEdit,
         #pragma warning restore CS1591
+        [EnumMember(Value = "gpt-image-2.6-flare-edit")]
+        #pragma warning disable CS1591
+        GptImage26FlareEdit,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "gpt-image-2.6-sunburst-edit")]
+        #pragma warning disable CS1591
+        GptImage26SunburstEdit,
+        #pragma warning restore CS1591
         [EnumMember(Value = "muse-image-edit")]
         #pragma warning disable CS1591
         MuseImageEdit,
@@ -186,6 +218,14 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         [EnumMember(Value = "qwen-image-3-edit")]
         #pragma warning disable CS1591
         QwenImage3Edit,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "mai-image-2.7-edit")]
+        #pragma warning disable CS1591
+        MaiImage27Edit,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "mai-image-2.7-flash-edit")]
+        #pragma warning disable CS1591
+        MaiImage27FlashEdit,
         #pragma warning restore CS1591
     }
 }

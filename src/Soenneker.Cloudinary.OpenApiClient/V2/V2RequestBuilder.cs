@@ -2,6 +2,7 @@
 #pragma warning disable CS0618
 using Microsoft.Kiota.Abstractions.Extensions;
 using Microsoft.Kiota.Abstractions;
+using Soenneker.Cloudinary.OpenApiClient.V2.Analysis;
 using Soenneker.Cloudinary.OpenApiClient.V2.Asset_management;
 using Soenneker.Cloudinary.OpenApiClient.V2.Generate;
 using Soenneker.Cloudinary.OpenApiClient.V2.Video;
@@ -17,6 +18,11 @@ namespace Soenneker.Cloudinary.OpenApiClient.V2
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class V2RequestBuilder : BaseRequestBuilder
     {
+        /// <summary>The analysis property</summary>
+        public global::Soenneker.Cloudinary.OpenApiClient.V2.Analysis.AnalysisRequestBuilder Analysis
+        {
+            get => new global::Soenneker.Cloudinary.OpenApiClient.V2.Analysis.AnalysisRequestBuilder(PathParameters, RequestAdapter);
+        }
         /// <summary>The asset_management property</summary>
         public global::Soenneker.Cloudinary.OpenApiClient.V2.Asset_management.Asset_managementRequestBuilder Asset_management
         {
