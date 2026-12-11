@@ -19,6 +19,14 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         #pragma warning disable CS1591
         BulkRefreshAutoFetch,
         #pragma warning restore CS1591
+        [EnumMember(Value = "collection_assets_changed")]
+        #pragma warning disable CS1591
+        CollectionAssetsChanged,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "collection_status_changed")]
+        #pragma warning disable CS1591
+        CollectionStatusChanged,
+        #pragma warning restore CS1591
         [EnumMember(Value = "create_folder")]
         #pragma warning disable CS1591
         CreateFolder,

@@ -3,7 +3,7 @@ using System.Runtime.Serialization;
 using System;
 namespace Soenneker.Cloudinary.OpenApiClient.Models
 {
-    /// <summary>Exact model identifier; overrides family/tier when provided. The`-edit` models accept reference images and are selectable only on`image_to_image`; the others only on `text_to_image`.</summary>
+    /// <summary>Exact model identifier; overrides family/tier when provided. The`-edit` models accept reference images and are selectable only on`image_to_image`; the others only on `text_to_image`.Deprecated since 2026-12-01: `gpt-image-1-mini` and`gpt-image-1-mini-edit`. A request naming one is served by`gpt-image-2.6-flare` or `gpt-image-2.6-flare-edit`, and theresponse carries a `warning` notice.</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public enum ModelByIdId
     {
@@ -22,6 +22,10 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         [EnumMember(Value = "nano-banana-2.1")]
         #pragma warning disable CS1591
         NanoBanana21,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "nano-banana-3")]
+        #pragma warning disable CS1591
+        NanoBanana3,
         #pragma warning restore CS1591
         [EnumMember(Value = "flux-2-klein-9b")]
         #pragma warning disable CS1591
@@ -142,6 +146,10 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         [EnumMember(Value = "nano-banana-2.1-edit")]
         #pragma warning disable CS1591
         NanoBanana21Edit,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "nano-banana-3-edit")]
+        #pragma warning disable CS1591
+        NanoBanana3Edit,
         #pragma warning restore CS1591
         [EnumMember(Value = "flux-2-klein-9b-edit")]
         #pragma warning disable CS1591

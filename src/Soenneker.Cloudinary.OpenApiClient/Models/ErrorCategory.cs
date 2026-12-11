@@ -3,7 +3,7 @@ using System.Runtime.Serialization;
 using System;
 namespace Soenneker.Cloudinary.OpenApiClient.Models
 {
-    /// <summary>Coarse classification of an error, primarily used by clients to decidewhether to retry.* `user_error`: the request was invalid; do not retry without changes.* `auth_error`: authentication or authorization failed.* `server_error`: an unexpected server-side error; retrying may succeed.* `rate_limit_error`: quota or rate limit exceeded; retry later.</summary>
+    /// <summary>Coarse classification of an error, primarily used by clients to decidewhether to retry.* `user_error`: the request was invalid; do not retry without changes.* `auth_error`: authentication or authorization failed.* `server_error`: an unexpected server-side error; retrying may succeed.* `rate_limit_error`: too many requests in a short time; slow down  and retry after a short pause.* `quota_error`: the account&apos;s credits are used up; payment is  required to continue. Do not retry until credits are added or the  quota renews.</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public enum ErrorCategory
     {
@@ -22,6 +22,10 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         [EnumMember(Value = "rate_limit_error")]
         #pragma warning disable CS1591
         RateLimitError,
+        #pragma warning restore CS1591
+        [EnumMember(Value = "quota_error")]
+        #pragma warning disable CS1591
+        QuotaError,
         #pragma warning restore CS1591
     }
 }

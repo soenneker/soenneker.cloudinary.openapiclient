@@ -42,7 +42,6 @@ namespace Soenneker.Cloudinary.OpenApiClient.V2.Generate.Item.Tasks.Item
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 400 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 401 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 404 status code</exception>
-        /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.RateLimitedResponseResponse">When receiving a 429 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 500 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
@@ -59,7 +58,6 @@ namespace Soenneker.Cloudinary.OpenApiClient.V2.Generate.Item.Tasks.Item
                 { "400", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "401", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "404", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
-                { "429", global::Soenneker.Cloudinary.OpenApiClient.Models.RateLimitedResponseResponse.CreateFromDiscriminatorValue },
                 { "500", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "4XX", global::Soenneker.OpenApi.Generated.OpenApiRawError.CreateFromDiscriminatorValue },
                 { "5XX", global::Soenneker.OpenApi.Generated.OpenApiRawError.CreateFromDiscriminatorValue },

@@ -20,6 +20,8 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         {
             if (parseNode.GetChildNode("mode") is null) { _explicitNullValueMode = default!; _explicitNullProperties?.Remove("mode"); }
             else if (parseNode.GetChildNode("mode") is { } nullNodeMode && nullNodeMode.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) Mode = null;
+            if (parseNode.GetChildNode("options") is null) { _explicitNullValueOptions = default!; _explicitNullProperties?.Remove("options"); }
+            else if (parseNode.GetChildNode("options") is { } nullNodeOptions && nullNodeOptions.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) Options = null;
             if (parseNode.GetChildNode("preference") is null) { _explicitNullValuePreference = default!; _explicitNullProperties?.Remove("preference"); }
             else if (parseNode.GetChildNode("preference") is { } nullNodePreference && nullNodePreference.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) Preference = null;
         }
@@ -27,6 +29,16 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         /// <summary>The only valid value; selects automatic model selection.</summary>
         public global::Soenneker.Cloudinary.OpenApiClient.Models.AutoMode? Mode { get => _explicitNullValueMode; set { _explicitNullValueMode = value; if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("mode"); else _explicitNullProperties?.Remove("mode"); } }
         private global::Soenneker.Cloudinary.OpenApiClient.Models.AutoMode? _explicitNullValueMode = default!;
+        /// <summary>Options that change what the selected model produces. A model actsonly on the options it supports and ignores the others.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions? Options { get => _explicitNullValueOptions; set { _explicitNullValueOptions = value; if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("options"); else _explicitNullProperties?.Remove("options"); } }
+        private global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions? _explicitNullValueOptions = default!;
+#nullable restore
+#else
+        public global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions Options { get => _explicitNullValueOptions; set { _explicitNullValueOptions = value; if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("options"); else _explicitNullProperties?.Remove("options"); } }
+        private global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions _explicitNullValueOptions = default!;
+#endif
         /// <summary>What the choice optimizes for:* `balanced` (default): quality and cost weighted equally.* `quality`: quality only; cost isn&apos;t weighed.* `economy`: cost first, quality second.* `balanced_fast`, `quality_fast`, `economy_fast`: as above, but  also favor faster generation, and never pick a model that  typically takes longer than 30 seconds.</summary>
         public global::Soenneker.Cloudinary.OpenApiClient.Models.ModelAutoPreference? Preference { get => _explicitNullValuePreference; set { _explicitNullValuePreference = value; if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("preference"); else _explicitNullProperties?.Remove("preference"); } }
         private global::Soenneker.Cloudinary.OpenApiClient.Models.ModelAutoPreference? _explicitNullValuePreference = default!;
@@ -49,6 +61,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "mode", n => { Mode = n.GetEnumValue<global::Soenneker.Cloudinary.OpenApiClient.Models.AutoMode>(); } },
+                { "options", n => { Options = n.GetObjectValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions>(global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions.CreateFromDiscriminatorValue); } },
                 { "preference", n => { Preference = n.GetEnumValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelAutoPreference>(); } },
             };
         }
@@ -60,6 +73,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteEnumValue<global::Soenneker.Cloudinary.OpenApiClient.Models.AutoMode>("mode", Mode);
+            writer.WriteObjectValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions>("options", Options);
             writer.WriteEnumValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelAutoPreference>("preference", Preference);if (_explicitNullProperties != null) foreach (string name in _explicitNullProperties) writer.WriteNullValue(name);
             
         }

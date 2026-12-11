@@ -42,10 +42,10 @@ namespace Soenneker.Cloudinary.OpenApiClient.V2.Generate.Item.Image_to_image
         /// <param name="requestConfiguration">Configuration for the request such as headers, query parameters, and middleware options.</param>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 400 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 401 status code</exception>
+        /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.QuotaExceededErrorResponse">When receiving a 402 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 403 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 404 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 422 status code</exception>
-        /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.RateLimitedResponseResponse">When receiving a 429 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 500 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse">When receiving a 504 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
@@ -63,10 +63,10 @@ namespace Soenneker.Cloudinary.OpenApiClient.V2.Generate.Item.Image_to_image
             {
                 { "400", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "401", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
+                { "402", global::Soenneker.Cloudinary.OpenApiClient.Models.QuotaExceededErrorResponse.CreateFromDiscriminatorValue },
                 { "403", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "404", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "422", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
-                { "429", global::Soenneker.Cloudinary.OpenApiClient.Models.RateLimitedResponseResponse.CreateFromDiscriminatorValue },
                 { "500", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "504", global::Soenneker.Cloudinary.OpenApiClient.Models.ErrorResponse.CreateFromDiscriminatorValue },
                 { "4XX", global::Soenneker.OpenApi.Generated.OpenApiRawError.CreateFromDiscriminatorValue },

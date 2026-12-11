@@ -46,7 +46,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.V1_1.Item.Metadata_fields.Item.Data
         {
         }
         /// <summary>
-        /// Removes specific values from a metadata field&apos;s datasource by their external IDs.
+        /// Removes specific values from a metadata field&apos;s datasource by their external IDs.By default the values are only marked inactive: they stop being offered, keep counting toward the datasource value limit, and can be restored.With `permanent` set to true the values are deleted for good: they are also removed from the assets that hold them, no longer count toward the limit, cannot be restored, and their external IDs can be used again. Assets themselves are never deleted. The reply then holds only the deleted values, `partial` set to true and the active `count`; an external ID that is already gone is skipped, so a repeated call succeeds.A permanent delete is refused, and nothing changes, when one of the values is assigned to more than the allowed number of assets (1000 by default), or when the field is mandatory and removing the values would leave an asset without a value in the field.
         /// </summary>
         /// <returns>A <see cref="global::Soenneker.Cloudinary.OpenApiClient.Models.MetadataFieldDatasourceValuesArray"/></returns>
         /// <param name="body">The request body</param>
@@ -55,6 +55,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.V1_1.Item.Metadata_fields.Item.Data
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ApiError">When receiving a 400 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ApiError">When receiving a 401 status code</exception>
         /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ApiError">When receiving a 404 status code</exception>
+        /// <exception cref="global::Soenneker.Cloudinary.OpenApiClient.Models.ApiError">When receiving a 420 status code</exception>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public async Task<global::Soenneker.Cloudinary.OpenApiClient.Models.MetadataFieldDatasourceValuesArray?> DeleteAsync(global::Soenneker.Cloudinary.OpenApiClient.Models.DatasourceExternalIdsRequest body, Action<RequestConfiguration<DefaultQueryParameters>>? requestConfiguration = default, CancellationToken cancellationToken = default)
@@ -71,6 +72,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.V1_1.Item.Metadata_fields.Item.Data
                 { "400", global::Soenneker.Cloudinary.OpenApiClient.Models.ApiError.CreateFromDiscriminatorValue },
                 { "401", global::Soenneker.Cloudinary.OpenApiClient.Models.ApiError.CreateFromDiscriminatorValue },
                 { "404", global::Soenneker.Cloudinary.OpenApiClient.Models.ApiError.CreateFromDiscriminatorValue },
+                { "420", global::Soenneker.Cloudinary.OpenApiClient.Models.ApiError.CreateFromDiscriminatorValue },
                 { "4XX", global::Soenneker.OpenApi.Generated.OpenApiRawError.CreateFromDiscriminatorValue },
                 { "5XX", global::Soenneker.OpenApi.Generated.OpenApiRawError.CreateFromDiscriminatorValue },
             };
@@ -110,7 +112,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.V1_1.Item.Metadata_fields.Item.Data
             return await RequestAdapter.SendAsync<global::Soenneker.Cloudinary.OpenApiClient.Models.MetadataFieldDatasourceValuesArray>(requestInfo, global::Soenneker.Cloudinary.OpenApiClient.Models.MetadataFieldDatasourceValuesArray.CreateFromDiscriminatorValue, errorMapping, cancellationToken).ConfigureAwait(false);
         }
         /// <summary>
-        /// Removes specific values from a metadata field&apos;s datasource by their external IDs.
+        /// Removes specific values from a metadata field&apos;s datasource by their external IDs.By default the values are only marked inactive: they stop being offered, keep counting toward the datasource value limit, and can be restored.With `permanent` set to true the values are deleted for good: they are also removed from the assets that hold them, no longer count toward the limit, cannot be restored, and their external IDs can be used again. Assets themselves are never deleted. The reply then holds only the deleted values, `partial` set to true and the active `count`; an external ID that is already gone is skipped, so a repeated call succeeds.A permanent delete is refused, and nothing changes, when one of the values is assigned to more than the allowed number of assets (1000 by default), or when the field is mandatory and removing the values would leave an asset without a value in the field.
         /// </summary>
         /// <returns>A <see cref="RequestInformation"/></returns>
         /// <param name="body">The request body</param>

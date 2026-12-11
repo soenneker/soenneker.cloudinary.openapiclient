@@ -9,10 +9,10 @@ using System;
 namespace Soenneker.Cloudinary.OpenApiClient.Models
 {
     /// <summary>
-    /// Error returned when the account is out of Image Generation credits, with the current quota.
+    /// Error returned with 402 when the account is out of Image Generationcredits (`MG_00602`, category `quota_error`), with the current quota.Do not retry: the response changes only once credits are added orthe quota renews. `error.message` and the `blocking` notice link theplans page.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
-    public partial class RateLimitedResponseResponse : ApiException, IAdditionalDataHolder, IParsable
+    public partial class QuotaExceededErrorResponse : ApiException, IAdditionalDataHolder, IParsable
     , global::Soenneker.OpenApi.Generated.IOpenApiExplicitNulls {
         // Track explicitly assigned nulls separately from absent properties.
         private global::System.Collections.Generic.HashSet<string> _explicitNullProperties = null!;
@@ -41,7 +41,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         public global::Soenneker.Cloudinary.OpenApiClient.Models.Error Error { get => _explicitNullValueError; set { _explicitNullValueError = value; AdditionalData?.Remove("error"); if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("error"); else _explicitNullProperties?.Remove("error"); } }
         private global::Soenneker.Cloudinary.OpenApiClient.Models.Error _explicitNullValueError = default!;
 #endif
-        /// <summary>Rate limit information for the account&apos;s add-on quotas.</summary>
+        /// <summary>Credit usage for the account&apos;s add-on quotas.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public global::Soenneker.Cloudinary.OpenApiClient.Models.Limits? Limits { get => _explicitNullValueLimits; set { _explicitNullValueLimits = value; AdditionalData?.Remove("limits"); if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("limits"); else _explicitNullProperties?.Remove("limits"); } }
@@ -74,21 +74,21 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         private string _explicitNullValueRequestId = default!;
 #endif
         /// <summary>
-        /// Instantiates a new <see cref="global::Soenneker.Cloudinary.OpenApiClient.Models.RateLimitedResponseResponse"/> and sets the default values.
+        /// Instantiates a new <see cref="global::Soenneker.Cloudinary.OpenApiClient.Models.QuotaExceededErrorResponse"/> and sets the default values.
         /// </summary>
-        public RateLimitedResponseResponse()
+        public QuotaExceededErrorResponse()
         {
             AdditionalData = new Dictionary<string, object>();
         }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
-        /// <returns>A <see cref="global::Soenneker.Cloudinary.OpenApiClient.Models.RateLimitedResponseResponse"/></returns>
+        /// <returns>A <see cref="global::Soenneker.Cloudinary.OpenApiClient.Models.QuotaExceededErrorResponse"/></returns>
         /// <param name="parseNode">The parse node to use to read the discriminator value and create the object</param>
-        public static global::Soenneker.Cloudinary.OpenApiClient.Models.RateLimitedResponseResponse CreateFromDiscriminatorValue(IParseNode parseNode)
+        public static global::Soenneker.Cloudinary.OpenApiClient.Models.QuotaExceededErrorResponse CreateFromDiscriminatorValue(IParseNode parseNode)
         {
             if(ReferenceEquals(parseNode, null)) throw new ArgumentNullException(nameof(parseNode));
-            return global::Soenneker.OpenApi.Generated.OpenApiNullTracking.Capture(new global::Soenneker.Cloudinary.OpenApiClient.Models.RateLimitedResponseResponse(), parseNode);
+            return global::Soenneker.OpenApi.Generated.OpenApiNullTracking.Capture(new global::Soenneker.Cloudinary.OpenApiClient.Models.QuotaExceededErrorResponse(), parseNode);
         }
         /// <summary>
         /// The deserialization information for the current model

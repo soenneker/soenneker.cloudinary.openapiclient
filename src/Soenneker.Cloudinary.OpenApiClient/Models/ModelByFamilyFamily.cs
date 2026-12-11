@@ -3,7 +3,7 @@ using System.Runtime.Serialization;
 using System;
 namespace Soenneker.Cloudinary.OpenApiClient.Models
 {
-    /// <summary>Model family:* `flux`: Photorealistic images (FLUX.2 Klein 9B / FLUX.2 Pro).* `recraft`: Vector and illustration (Recraft V3 / Recraft V4).* `gpt-image`: Campaign and marketing images (GPT Image 2.6 Flare /  GPT Image 2.6 Sunburst).* `nano-banana`: General purpose generation (Nano Banana 1 / Nano  Banana 2).* `ideogram`: Realism, text rendering, and artistic generation  (Ideogram V4).* `mai-image`: Microsoft&apos;s image model (MAI Image 2.7 Flash / MAI  Image 2.7).</summary>
+    /// <summary>Model family:* `flux`: Photorealistic images (FLUX.2 Klein 9B / FLUX.2 Pro).* `recraft`: Vector and illustration (Recraft V3 / Recraft V4).* `gpt-image`: Campaign and marketing images (GPT Image 2.6 Flare /  GPT Image 2.6 Sunburst).* `nano-banana`: General purpose generation (Nano Banana 1 / Nano  Banana 2.1).* `ideogram`: Realism, text rendering, and artistic generation  (Ideogram V4).* `mai-image`: Microsoft&apos;s image model (MAI Image 2.7 Flash / MAI  Image 2.7).</summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public enum ModelByFamilyFamily
     {

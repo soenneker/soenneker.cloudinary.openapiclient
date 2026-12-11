@@ -8,7 +8,7 @@ using System;
 namespace Soenneker.Cloudinary.OpenApiClient.Models
 {
     /// <summary>
-    /// Rate limit information for the account&apos;s add-on quotas.
+    /// Credit usage for the account&apos;s add-on quotas.
     /// </summary>
     [global::System.CodeDom.Compiler.GeneratedCode("Kiota", "1.0.0")]
     public partial class Limits : IAdditionalDataHolder, IParsable

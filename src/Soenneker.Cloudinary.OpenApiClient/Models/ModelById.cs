@@ -20,11 +20,23 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         {
             if (parseNode.GetChildNode("id") is null) { _explicitNullValueId = default!; _explicitNullProperties?.Remove("id"); }
             else if (parseNode.GetChildNode("id") is { } nullNodeId && nullNodeId.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) Id = null;
+            if (parseNode.GetChildNode("options") is null) { _explicitNullValueOptions = default!; _explicitNullProperties?.Remove("options"); }
+            else if (parseNode.GetChildNode("options") is { } nullNodeOptions && nullNodeOptions.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) Options = null;
         }
 
-        /// <summary>Exact model identifier; overrides family/tier when provided. The`-edit` models accept reference images and are selectable only on`image_to_image`; the others only on `text_to_image`.</summary>
+        /// <summary>Exact model identifier; overrides family/tier when provided. The`-edit` models accept reference images and are selectable only on`image_to_image`; the others only on `text_to_image`.Deprecated since 2026-12-01: `gpt-image-1-mini` and`gpt-image-1-mini-edit`. A request naming one is served by`gpt-image-2.6-flare` or `gpt-image-2.6-flare-edit`, and theresponse carries a `warning` notice.</summary>
         public global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByIdId? Id { get => _explicitNullValueId; set { _explicitNullValueId = value; if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("id"); else _explicitNullProperties?.Remove("id"); } }
         private global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByIdId? _explicitNullValueId = default!;
+        /// <summary>Options that change what the selected model produces. A model actsonly on the options it supports and ignores the others.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions? Options { get => _explicitNullValueOptions; set { _explicitNullValueOptions = value; if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("options"); else _explicitNullProperties?.Remove("options"); } }
+        private global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions? _explicitNullValueOptions = default!;
+#nullable restore
+#else
+        public global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions Options { get => _explicitNullValueOptions; set { _explicitNullValueOptions = value; if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("options"); else _explicitNullProperties?.Remove("options"); } }
+        private global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions _explicitNullValueOptions = default!;
+#endif
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
         /// </summary>
@@ -44,6 +56,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "id", n => { Id = n.GetEnumValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByIdId>(); } },
+                { "options", n => { Options = n.GetObjectValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions>(global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions.CreateFromDiscriminatorValue); } },
             };
         }
         /// <summary>
@@ -53,7 +66,8 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         public virtual void Serialize(ISerializationWriter writer)
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
-            writer.WriteEnumValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByIdId>("id", Id);if (_explicitNullProperties != null) foreach (string name in _explicitNullProperties) writer.WriteNullValue(name);
+            writer.WriteEnumValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByIdId>("id", Id);
+            writer.WriteObjectValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions>("options", Options);if (_explicitNullProperties != null) foreach (string name in _explicitNullProperties) writer.WriteNullValue(name);
             
         }
     }

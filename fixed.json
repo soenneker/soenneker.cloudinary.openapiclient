@@ -12,7 +12,7 @@
       "name": "MIT",
       "url": "https://opensource.org/licenses/MIT"
     },
-    "version": "0.7.12"
+    "version": "0.7.15"
   },
   "servers": [
     {
@@ -3514,7 +3514,7 @@
           "metadata_fields"
         ],
         "summary": "Removes one or more allowed values from a metadata field\u0027s datasource",
-        "description": "Removes specific values from a metadata field\u0027s datasource by their external IDs.",
+        "description": "Removes specific values from a metadata field\u0027s datasource by their external IDs.\nBy default the values are only marked inactive: they stop being offered, keep counting toward the datasource value limit, and can be restored.\nWith \u0060permanent\u0060 set to true the values are deleted for good: they are also removed from the assets that hold them, no longer count toward the limit, cannot be restored, and their external IDs can be used again. Assets themselves are never deleted. The reply then holds only the deleted values, \u0060partial\u0060 set to true and the active \u0060count\u0060; an external ID that is already gone is skipped, so a repeated call succeeds.\nA permanent delete is refused, and nothing changes, when one of the values is assigned to more than the allowed number of assets (1000 by default), or when the field is mandatory and removing the values would leave an asset without a value in the field.\n",
         "operationId": "DeleteMetadataFieldDatasource",
         "requestBody": {
           "description": "The datasource entry external IDs to delete.",
@@ -3560,6 +3560,16 @@
           },
           "404": {
             "description": "metadata field not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "420": {
+            "description": "another permanent delete is already running on this cloud; send the request again",
             "content": {
               "application/json": {
                 "schema": {
@@ -10674,13 +10684,13 @@
             "description": "Unauthorized.",
             "$ref": "#/components/responses/UnauthorizedResponse"
           },
+          "402": {
+            "description": "Payment required: the account\u0027s Image Generation credits are used up.\nRetrying does not help until credits are added or the quota renews.\n",
+            "$ref": "#/components/responses/PaymentRequiredResponse"
+          },
           "422": {
             "description": "The model rejected the input. A content check flagged the prompt or a\nreference image, a reference URL could not be downloaded, or the model\ncould not produce an image for this prompt. Rephrase the prompt or pass\nthe reference image another way, then retry.\n",
             "$ref": "#/components/responses/UnprocessableEntityResponse"
-          },
-          "429": {
-            "description": "Rate limited.",
-            "$ref": "#/components/responses/RateLimitedResponse"
           },
           "500": {
             "description": "Internal server error.",
@@ -10808,6 +10818,10 @@
             "description": "Unauthorized.",
             "$ref": "#/components/responses/UnauthorizedResponse"
           },
+          "402": {
+            "description": "Payment required: the account\u0027s Image Generation credits are used up.\nRetrying does not help until credits are added or the quota renews.\n",
+            "$ref": "#/components/responses/PaymentRequiredResponse"
+          },
           "403": {
             "description": "Forbidden.",
             "$ref": "#/components/responses/ForbiddenResponse"
@@ -10819,10 +10833,6 @@
           "422": {
             "description": "The model rejected the input. A content check flagged the prompt or a\nreference image, a reference URL could not be downloaded, or the model\ncould not produce an image for this prompt. Rephrase the prompt or pass\nthe reference image another way, then retry.\n",
             "$ref": "#/components/responses/UnprocessableEntityResponse"
-          },
-          "429": {
-            "description": "Rate limited.",
-            "$ref": "#/components/responses/RateLimitedResponse"
           },
           "500": {
             "description": "Internal server error.",
@@ -10899,10 +10909,6 @@
           "404": {
             "description": "Not found.",
             "$ref": "#/components/responses/NotFoundResponse"
-          },
-          "429": {
-            "description": "Rate limited.",
-            "$ref": "#/components/responses/RateLimitedResponse"
           },
           "500": {
             "description": "Internal server error.",
@@ -21049,6 +21055,9 @@
           "value": {
             "type": "string",
             "description": "The value of the option."
+          },
+          "state": {
+            "$ref": "#/components/schemas/StateEnum"
           }
         }
       },
@@ -21059,7 +21068,16 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MetadataFieldDatasourceValue"
-            }
+            },
+            "description": "The datasource values. After any datasource write on a cloud that turned on short replies (sorting and reordering included), and after a permanent delete on any cloud, only the values the request touched are returned and \u0060partial\u0060 is true. A write that only sorts or reorders touches no values, so \u0060values\u0060 is then empty."
+          },
+          "count": {
+            "type": "integer",
+            "description": "The number of active values in the datasource. Returned only when \u0060partial\u0060 is true."
+          },
+          "partial": {
+            "type": "boolean",
+            "description": "Whether \u0060values\u0060 holds only the values the request touched instead of the whole datasource. Returned only when true."
           }
         }
       },
@@ -21074,7 +21092,12 @@
             "items": {
               "type": "string"
             },
-            "description": "The external IDs of the datasource values."
+            "description": "The external IDs of the datasource values. At most 20 when deleting with \u0060permanent\u0060 set to true."
+          },
+          "permanent": {
+            "type": "boolean",
+            "description": "Applies only when deleting datasource values; it is ignored when restoring them. Whether to delete the values for good instead of marking them inactive. A permanently deleted value is removed from the assets that hold it, no longer counts toward the datasource value limit, cannot be restored, and its external ID can be used again. A value referenced by a metadata rule or by the field\u0027s default value, or assigned to more than the allowed number of assets (1000 by default), cannot be deleted permanently. On a mandatory field, a value cannot be deleted permanently when that would leave an asset without a value in the field.",
+            "default": false
           }
         }
       },
@@ -21900,6 +21923,8 @@
           "all",
           "access_control_changed",
           "bulk_refresh_auto_fetch",
+          "collection_assets_changed",
+          "collection_status_changed",
           "create_folder",
           "delete",
           "delete_by_token",
@@ -21943,6 +21968,14 @@
             {
               "value": "bulk_refresh_auto_fetch",
               "name": "BulkRefreshAutoFetch"
+            },
+            {
+              "value": "collection_assets_changed",
+              "name": "CollectionAssetsChanged"
+            },
+            {
+              "value": "collection_status_changed",
+              "name": "CollectionStatusChanged"
             },
             {
               "value": "create_folder",
@@ -24967,7 +25000,7 @@
             "description": "The text description of the image to generate."
           },
           "model": {
-            "description": "Selects the model, in one of three mutually exclusive forms (omit to use\nthe default: \u0060nano-banana-2\u0060, or \u0060nano-banana-2-edit\u0060 for\nimage-to-image):\n  * \u0060ModelByFamily\u0060: \u0060family\u0060 (\u002B optional \u0060tier\u0060); the stable-over-time\n    selector.\n  * \u0060ModelById\u0060: an explicit \u0060id\u0060, pinning one exact model.\n  * \u0060ModelAuto\u0060: \u0060mode: auto\u0060, letting the service choose the model for\n    the request (\u002B optional \u0060preference\u0060).\n",
+            "description": "Selects the model, in one of three mutually exclusive forms (omit to use\nthe default: \u0060nano-banana-2.1\u0060, or \u0060nano-banana-2.1-edit\u0060 for\nimage-to-image):\n  * \u0060ModelByFamily\u0060: \u0060family\u0060 (\u002B optional \u0060tier\u0060); the stable-over-time\n    selector.\n  * \u0060ModelById\u0060: an explicit \u0060id\u0060, pinning one exact model.\n  * \u0060ModelAuto\u0060: \u0060mode: auto\u0060, letting the service choose the model for\n    the request (\u002B optional \u0060preference\u0060).\n",
             "$ref": "#/components/schemas/ModelSelection"
           },
           "image_size": {
@@ -25088,10 +25121,10 @@
             "items": {
               "$ref": "#/components/schemas/ReferenceImage"
             },
-            "description": "Reference images that steer the generation, in order (1-indexed; the\nprompt may address them positionally as \u0060[1]\u0060, \u0060[2]\u0060, \u2026). Each entry\nis either a managed asset (by \u0060asset_id\u0060) or an external \u0060url\u0060. The\nplatform accepts up to 4; a specific model may accept fewer \u2014 the\n\u0060recraft-v3-edit\u0060 and \u0060mai-image\u0060 edit models accept 1, and the\n\u0060grok-imagine\u0060 and \u0060qwen-image\u0060 edit models accept 3. Exceeding the\nselected model\u0027s capacity returns 400.\n"
+            "description": "Reference images that steer the generation, in order (1-indexed; the\nprompt may address them positionally as \u0060[1]\u0060, \u0060[2]\u0060, \u2026). Each entry\nis either a managed asset (by \u0060asset_id\u0060) or an external \u0060url\u0060. The\nplatform accepts up to 4; a specific model may accept fewer:\n\u0060recraft-v3-edit\u0060, \u0060mai-image-2.5-edit\u0060, and\n\u0060mai-image-2.5-pro-edit\u0060 accept 1, and \u0060grok-imagine-image-edit\u0060,\n\u0060grok-imagine-image-2.0-low-edit\u0060, and \u0060qwen-image-3-edit\u0060 accept 3.\nAll other edit models accept up to 4. Exceeding the selected\nmodel\u0027s capacity returns 400.\n"
           },
           "model": {
-            "description": "Selects the model, in one of three mutually exclusive forms (omit to use\nthe default: \u0060nano-banana-2\u0060, or \u0060nano-banana-2-edit\u0060 for\nimage-to-image):\n  * \u0060ModelByFamily\u0060: \u0060family\u0060 (\u002B optional \u0060tier\u0060); the stable-over-time\n    selector.\n  * \u0060ModelById\u0060: an explicit \u0060id\u0060, pinning one exact model.\n  * \u0060ModelAuto\u0060: \u0060mode: auto\u0060, letting the service choose the model for\n    the request (\u002B optional \u0060preference\u0060).\n",
+            "description": "Selects the model, in one of three mutually exclusive forms (omit to use\nthe default: \u0060nano-banana-2.1\u0060, or \u0060nano-banana-2.1-edit\u0060 for\nimage-to-image):\n  * \u0060ModelByFamily\u0060: \u0060family\u0060 (\u002B optional \u0060tier\u0060); the stable-over-time\n    selector.\n  * \u0060ModelById\u0060: an explicit \u0060id\u0060, pinning one exact model.\n  * \u0060ModelAuto\u0060: \u0060mode: auto\u0060, letting the service choose the model for\n    the request (\u002B optional \u0060preference\u0060).\n",
             "$ref": "#/components/schemas/ModelSelection"
           },
           "image_size": {
@@ -25234,7 +25267,7 @@
             "$ref": "#/components/schemas/ModelAuto"
           }
         ],
-        "description": "Selects the model, in one of three mutually exclusive forms (omit to use\nthe default: \u0060nano-banana-2\u0060, or \u0060nano-banana-2-edit\u0060 for\nimage-to-image):\n  * \u0060ModelByFamily\u0060: \u0060family\u0060 (\u002B optional \u0060tier\u0060); the stable-over-time\n    selector.\n  * \u0060ModelById\u0060: an explicit \u0060id\u0060, pinning one exact model.\n  * \u0060ModelAuto\u0060: \u0060mode: auto\u0060, letting the service choose the model for\n    the request (\u002B optional \u0060preference\u0060).\n"
+        "description": "Selects the model, in one of three mutually exclusive forms (omit to use\nthe default: \u0060nano-banana-2.1\u0060, or \u0060nano-banana-2.1-edit\u0060 for\nimage-to-image):\n  * \u0060ModelByFamily\u0060: \u0060family\u0060 (\u002B optional \u0060tier\u0060); the stable-over-time\n    selector.\n  * \u0060ModelById\u0060: an explicit \u0060id\u0060, pinning one exact model.\n  * \u0060ModelAuto\u0060: \u0060mode: auto\u0060, letting the service choose the model for\n    the request (\u002B optional \u0060preference\u0060).\n"
       },
       "ModelByFamily": {
         "examples": [
@@ -25254,6 +25287,10 @@
           },
           "tier": {
             "$ref": "#/components/schemas/ModelByFamilyTier"
+          },
+          "options": {
+            "description": "Options that change what the selected model produces. A model acts\nonly on the options it supports and ignores the others.\n",
+            "$ref": "#/components/schemas/ModelOptions"
           }
         },
         "additionalProperties": false,
@@ -25273,10 +25310,28 @@
         "properties": {
           "id": {
             "$ref": "#/components/schemas/ModelByIdId"
+          },
+          "options": {
+            "description": "Options that change what the selected model produces. A model acts\nonly on the options it supports and ignores the others.\n",
+            "$ref": "#/components/schemas/ModelOptions"
           }
         },
         "additionalProperties": false,
         "description": "Pin an exact model by ID, bypassing family/tier."
+      },
+      "ModelOptions": {
+        "examples": [
+          {
+            "background": "transparent"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "background": {
+            "$ref": "#/components/schemas/TransparentBackground"
+          }
+        },
+        "description": "Options that change what the selected model produces. A model acts\nonly on the options it supports and ignores the others.\n"
       },
       "ModelAuto": {
         "examples": [
@@ -25296,6 +25351,10 @@
           },
           "preference": {
             "$ref": "#/components/schemas/ModelAutoPreference"
+          },
+          "options": {
+            "description": "Options that change what the selected model produces. A model acts\nonly on the options it supports and ignores the others.\n",
+            "$ref": "#/components/schemas/ModelOptions"
           }
         },
         "additionalProperties": false,
@@ -25624,7 +25683,7 @@
             "$ref": "#/components/schemas/GeneratedAssets"
           },
           "limits": {
-            "description": "Rate limit information for the account\u0027s add-on quotas.",
+            "description": "Credit usage for the account\u0027s add-on quotas.",
             "$ref": "#/components/schemas/Limits"
           },
           "notices": {
@@ -25874,7 +25933,7 @@
             "$ref": "#/components/schemas/TaskResult"
           },
           "limits": {
-            "description": "Rate limit information for the account\u0027s add-on quotas.",
+            "description": "Credit usage for the account\u0027s add-on quotas.",
             "$ref": "#/components/schemas/Limits"
           }
         },
@@ -25994,7 +26053,7 @@
         "type": "object",
         "properties": {
           "category": {
-            "description": "Coarse classification of an error, primarily used by clients to decide\nwhether to retry.\n* \u0060user_error\u0060: the request was invalid; do not retry without changes.\n* \u0060auth_error\u0060: authentication or authorization failed.\n* \u0060server_error\u0060: an unexpected server-side error; retrying may succeed.\n* \u0060rate_limit_error\u0060: quota or rate limit exceeded; retry later.\n",
+            "description": "Coarse classification of an error, primarily used by clients to decide\nwhether to retry.\n* \u0060user_error\u0060: the request was invalid; do not retry without changes.\n* \u0060auth_error\u0060: authentication or authorization failed.\n* \u0060server_error\u0060: an unexpected server-side error; retrying may succeed.\n* \u0060rate_limit_error\u0060: too many requests in a short time; slow down\n  and retry after a short pause.\n* \u0060quota_error\u0060: the account\u0027s credits are used up; payment is\n  required to continue. Do not retry until credits are added or the\n  quota renews.\n",
             "$ref": "#/components/schemas/ErrorCategory"
           },
           "code": {
@@ -26025,10 +26084,11 @@
           "user_error",
           "auth_error",
           "server_error",
-          "rate_limit_error"
+          "rate_limit_error",
+          "quota_error"
         ],
         "type": "string",
-        "description": "Coarse classification of an error, primarily used by clients to decide\nwhether to retry.\n* \u0060user_error\u0060: the request was invalid; do not retry without changes.\n* \u0060auth_error\u0060: authentication or authorization failed.\n* \u0060server_error\u0060: an unexpected server-side error; retrying may succeed.\n* \u0060rate_limit_error\u0060: quota or rate limit exceeded; retry later.\n",
+        "description": "Coarse classification of an error, primarily used by clients to decide\nwhether to retry.\n* \u0060user_error\u0060: the request was invalid; do not retry without changes.\n* \u0060auth_error\u0060: authentication or authorization failed.\n* \u0060server_error\u0060: an unexpected server-side error; retrying may succeed.\n* \u0060rate_limit_error\u0060: too many requests in a short time; slow down\n  and retry after a short pause.\n* \u0060quota_error\u0060: the account\u0027s credits are used up; payment is\n  required to continue. Do not retry until credits are added or the\n  quota renews.\n",
         "x-ms-enum": {
           "name": "ErrorCategory",
           "modelAsString": false,
@@ -26048,9 +26108,54 @@
             {
               "value": "rate_limit_error",
               "name": "RateLimitError"
+            },
+            {
+              "value": "quota_error",
+              "name": "QuotaError"
             }
           ]
         }
+      },
+      "QuotaExceededErrorResponse": {
+        "required": [
+          "error",
+          "request_id"
+        ],
+        "type": "object",
+        "properties": {
+          "error": {
+            "description": "Details of an error, including a coarse category for retry logic, a stable error code, and a human-readable message.",
+            "$ref": "#/components/schemas/Error"
+          },
+          "limits": {
+            "description": "Credit usage for the account\u0027s add-on quotas.",
+            "$ref": "#/components/schemas/Limits"
+          },
+          "notices": {
+            "examples": [
+              [
+                {
+                  "severity": "warning",
+                  "text": "You\u0027ve used 40 of your 50 Image Generation credits. 10 remain. Tell the user the balance is nearly spent, do not estimate how many images it covers, and show them: https://console.cloudinary.com/app/image/generation/plans"
+                }
+              ]
+            ],
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notice"
+            },
+            "description": "Tips and guidance attached to the response to help you get the most\nout of the generation. Each entry is plain text you can show to a\nuser or act on as-is. Omitted when there is nothing to add.\n",
+            "x-experimental": true
+          },
+          "request_id": {
+            "examples": [
+              "17c3b70c5096df0e77e838323abb7029"
+            ],
+            "type": "string",
+            "description": "Unique identifier for this request, for correlation and support."
+          }
+        },
+        "description": "Error returned with 402 when the account is out of Image Generation\ncredits (\u0060MG_00602\u0060, category \u0060quota_error\u0060), with the current quota.\nDo not retry: the response changes only once credits are added or\nthe quota renews. \u0060error.message\u0060 and the \u0060blocking\u0060 notice link the\nplans page.\n"
       },
       "Notice": {
         "examples": [
@@ -26111,7 +26216,7 @@
             "description": "Per-add-on quota usage for this account."
           }
         },
-        "description": "Rate limit information for the account\u0027s add-on quotas."
+        "description": "Credit usage for the account\u0027s add-on quotas."
       },
       "AddonQuota": {
         "examples": [
@@ -29935,48 +30040,6 @@
         },
         "description": "One data point of the time series."
       },
-      "RateLimitedResponseResponse": {
-        "title": "RateLimitedResponse",
-        "required": [
-          "error",
-          "request_id"
-        ],
-        "type": "object",
-        "properties": {
-          "error": {
-            "description": "Details of an error, including a coarse category for retry logic, a stable error code, and a human-readable message.",
-            "$ref": "#/components/schemas/Error"
-          },
-          "limits": {
-            "description": "Rate limit information for the account\u0027s add-on quotas.",
-            "$ref": "#/components/schemas/Limits"
-          },
-          "notices": {
-            "examples": [
-              [
-                {
-                  "severity": "warning",
-                  "text": "You\u0027ve used 40 of your 50 Image Generation credits. 10 remain. Tell the user the balance is nearly spent, do not estimate how many images it covers, and show them: https://console.cloudinary.com/app/image/generation/plans"
-                }
-              ]
-            ],
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Notice"
-            },
-            "description": "Tips and guidance attached to the response to help you get the most\nout of the generation. Each entry is plain text you can show to a\nuser or act on as-is. Omitted when there is nothing to add.\n",
-            "x-experimental": true
-          },
-          "request_id": {
-            "examples": [
-              "17c3b70c5096df0e77e838323abb7029"
-            ],
-            "type": "string",
-            "description": "Unique identifier for this request, for correlation and support."
-          }
-        },
-        "description": "Error returned when the account is out of Image Generation credits, with the current quota."
-      },
       "CollectionsBadRequestResponseResponse": {
         "type": "object",
         "properties": {
@@ -33729,7 +33792,7 @@
           "mai-image"
         ],
         "type": "string",
-        "description": "Model family:\n* \u0060flux\u0060: Photorealistic images (FLUX.2 Klein 9B / FLUX.2 Pro).\n* \u0060recraft\u0060: Vector and illustration (Recraft V3 / Recraft V4).\n* \u0060gpt-image\u0060: Campaign and marketing images (GPT Image 2.6 Flare /\n  GPT Image 2.6 Sunburst).\n* \u0060nano-banana\u0060: General purpose generation (Nano Banana 1 / Nano\n  Banana 2).\n* \u0060ideogram\u0060: Realism, text rendering, and artistic generation\n  (Ideogram V4).\n* \u0060mai-image\u0060: Microsoft\u0027s image model (MAI Image 2.7 Flash / MAI\n  Image 2.7).\n",
+        "description": "Model family:\n* \u0060flux\u0060: Photorealistic images (FLUX.2 Klein 9B / FLUX.2 Pro).\n* \u0060recraft\u0060: Vector and illustration (Recraft V3 / Recraft V4).\n* \u0060gpt-image\u0060: Campaign and marketing images (GPT Image 2.6 Flare /\n  GPT Image 2.6 Sunburst).\n* \u0060nano-banana\u0060: General purpose generation (Nano Banana 1 / Nano\n  Banana 2.1).\n* \u0060ideogram\u0060: Realism, text rendering, and artistic generation\n  (Ideogram V4).\n* \u0060mai-image\u0060: Microsoft\u0027s image model (MAI Image 2.7 Flash / MAI\n  Image 2.7).\n",
         "x-ms-enum": {
           "name": "ModelByFamilyFamily",
           "modelAsString": false,
@@ -33795,6 +33858,7 @@
           "nano-banana-2",
           "nano-banana-2-lite",
           "nano-banana-2.1",
+          "nano-banana-3",
           "flux-2-klein-9b",
           "flux-2-pro",
           "flux-2-flash",
@@ -33825,6 +33889,7 @@
           "nano-banana-2-edit",
           "nano-banana-2-lite-edit",
           "nano-banana-2.1-edit",
+          "nano-banana-3-edit",
           "flux-2-klein-9b-edit",
           "flux-2-pro-edit",
           "flux-2-flash-edit",
@@ -33848,7 +33913,7 @@
           "mai-image-2.7-flash-edit"
         ],
         "type": "string",
-        "description": "Exact model identifier; overrides family/tier when provided. The\n\u0060-edit\u0060 models accept reference images and are selectable only on\n\u0060image_to_image\u0060; the others only on \u0060text_to_image\u0060.\n",
+        "description": "Exact model identifier; overrides family/tier when provided. The\n\u0060-edit\u0060 models accept reference images and are selectable only on\n\u0060image_to_image\u0060; the others only on \u0060text_to_image\u0060.\n\nDeprecated since 2026-12-01: \u0060gpt-image-1-mini\u0060 and\n\u0060gpt-image-1-mini-edit\u0060. A request naming one is served by\n\u0060gpt-image-2.6-flare\u0060 or \u0060gpt-image-2.6-flare-edit\u0060, and the\nresponse carries a \u0060warning\u0060 notice.\n",
         "x-ms-enum": {
           "name": "ModelByIdId",
           "modelAsString": false,
@@ -33868,6 +33933,10 @@
             {
               "value": "nano-banana-2.1",
               "name": "NanoBanana21"
+            },
+            {
+              "value": "nano-banana-3",
+              "name": "NanoBanana3"
             },
             {
               "value": "flux-2-klein-9b",
@@ -33990,6 +34059,10 @@
               "name": "NanoBanana21Edit"
             },
             {
+              "value": "nano-banana-3-edit",
+              "name": "NanoBanana3Edit"
+            },
+            {
               "value": "flux-2-klein-9b-edit",
               "name": "Flux2Klein9BEdit"
             },
@@ -34072,6 +34145,26 @@
             {
               "value": "mai-image-2.7-flash-edit",
               "name": "MaiImage27FlashEdit"
+            }
+          ]
+        }
+      },
+      "TransparentBackground": {
+        "examples": [
+          "transparent"
+        ],
+        "enum": [
+          "transparent"
+        ],
+        "type": "string",
+        "description": "\u0060transparent\u0060 asks for a real alpha channel instead of a painted\nbackground. Supported by \u0060gpt-image-2.5-flare\u0060,\n\u0060gpt-image-2.5-sunburst\u0060, \u0060gpt-image-2.6-flare\u0060,\n\u0060gpt-image-2.6-sunburst\u0060, \u0060mai-image-2.7\u0060, \u0060mai-image-2.7-flash\u0060\nand \u0060nano-banana-3\u0060 (and their \u0060-edit\u0060 models), and by \u0060recraft-v3\u0060,\n\u0060recraft-v4\u0060, \u0060recraft-v4.1-utility\u0060 and \u0060recraft-v4.1-utility-pro\u0060.\nOther models deliver an opaque image.\n* A \u0060jpeg\u0060 request is delivered as \u0060png\u0060, whichever model serves\n  it, with a \u0060warning\u0060 notice, because JPEG has no alpha channel.\n* When the service chooses the model (\u0060model.mode: auto\u0060), it\n  picks one of the models above.\n",
+        "x-ms-enum": {
+          "name": "TransparentBackground",
+          "modelAsString": false,
+          "values": [
+            {
+              "value": "transparent",
+              "name": "Transparent"
             }
           ]
         }
@@ -36113,16 +36206,16 @@
           }
         }
       },
-      "RateLimitedResponse": {
-        "description": "Rate limited.",
+      "PaymentRequiredResponse": {
+        "description": "Payment required: the account\u0027s Image Generation credits are used up.\nRetrying does not help until credits are added or the quota renews.\n",
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/RateLimitedResponseResponse"
+              "$ref": "#/components/schemas/QuotaExceededErrorResponse"
             },
             "examples": {
-              "RateLimited": {
-                "$ref": "#/components/examples/RateLimitedExample"
+              "PaymentRequired": {
+                "$ref": "#/components/examples/PaymentRequiredExample"
               }
             }
           }
@@ -37535,7 +37628,7 @@
       },
       "ImageToImageFamilyModelExample": {
         "summary": "Edit model by family and tier",
-        "description": "Select the edit model by family (\u002B optional tier); the family resolves\nto that family\u0027s edit model, here \u0060nano-banana-2-edit\u0060.\n",
+        "description": "Select the edit model by family (\u002B optional tier); the family resolves\nto that family\u0027s edit model, here \u0060nano-banana-2.1-edit\u0060.\n",
         "value": {
           "prompt": "Restyle [1] as a watercolor painting, keep the composition",
           "reference_images": [
@@ -37705,7 +37798,7 @@
                 "model": {
                   "family": "nano-banana",
                   "tier": "premium",
-                  "id": "nano-banana-2-edit"
+                  "id": "nano-banana-2.1-edit"
                 },
                 "seed": 42,
                 "created_at": "2026-04-21T14:30:00Z"
@@ -37758,12 +37851,12 @@
           "request_id": "17c3b70c5096df0e77e838323abb7029"
         }
       },
-      "RateLimitedExample": {
-        "summary": "429 out of credits",
+      "PaymentRequiredExample": {
+        "summary": "402 out of credits",
         "description": "Returned when the account\u0027s Image Generation credits are used up.",
         "value": {
           "error": {
-            "category": "rate_limit_error",
+            "category": "quota_error",
             "code": "MG_00602",
             "message": "Generation limit exceeded. Upgrade your plan at https://console.cloudinary.com/app/image/generation/plans"
           },

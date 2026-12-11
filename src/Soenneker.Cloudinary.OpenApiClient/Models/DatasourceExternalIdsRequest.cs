@@ -19,11 +19,13 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         {
             if (parseNode.GetChildNode("external_ids") is null) { _explicitNullValueExternalIds = default!; _explicitNullProperties?.Remove("external_ids"); }
             else if (parseNode.GetChildNode("external_ids") is { } nullNodeExternalIds && nullNodeExternalIds.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) ExternalIds = null;
+            if (parseNode.GetChildNode("permanent") is null) { _explicitNullValuePermanent = default!; _explicitNullProperties?.Remove("permanent"); }
+            else if (parseNode.GetChildNode("permanent") is { } nullNodePermanent && nullNodePermanent.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) Permanent = null;
         }
 
         /// <summary>Stores additional data not described in the OpenAPI description found when deserializing. Can be used for serialization as well.</summary>
         public IDictionary<string, object> AdditionalData { get; set; }
-        /// <summary>The external IDs of the datasource values.</summary>
+        /// <summary>The external IDs of the datasource values. At most 20 when deleting with `permanent` set to true.</summary>
 #if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
 #nullable enable
         public List<string>? ExternalIds { get => _explicitNullValueExternalIds; set { _explicitNullValueExternalIds = value; AdditionalData?.Remove("external_ids"); if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("external_ids"); else _explicitNullProperties?.Remove("external_ids"); } }
@@ -33,12 +35,16 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         public List<string> ExternalIds { get => _explicitNullValueExternalIds; set { _explicitNullValueExternalIds = value; AdditionalData?.Remove("external_ids"); if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("external_ids"); else _explicitNullProperties?.Remove("external_ids"); } }
         private List<string> _explicitNullValueExternalIds = default!;
 #endif
+        /// <summary>Applies only when deleting datasource values; it is ignored when restoring them. Whether to delete the values for good instead of marking them inactive. A permanently deleted value is removed from the assets that hold it, no longer counts toward the datasource value limit, cannot be restored, and its external ID can be used again. A value referenced by a metadata rule or by the field&apos;s default value, or assigned to more than the allowed number of assets (1000 by default), cannot be deleted permanently. On a mandatory field, a value cannot be deleted permanently when that would leave an asset without a value in the field.</summary>
+        public bool? Permanent { get => _explicitNullValuePermanent; set { _explicitNullValuePermanent = value; AdditionalData?.Remove("permanent"); if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("permanent"); else _explicitNullProperties?.Remove("permanent"); } }
+        private bool? _explicitNullValuePermanent = default!;
         /// <summary>
         /// Instantiates a new <see cref="global::Soenneker.Cloudinary.OpenApiClient.Models.DatasourceExternalIdsRequest"/> and sets the default values.
         /// </summary>
         public DatasourceExternalIdsRequest()
         {
             AdditionalData = new Dictionary<string, object>();
+            Permanent = false;
         }
         /// <summary>
         /// Creates a new instance of the appropriate class based on discriminator value
@@ -59,6 +65,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "external_ids", n => { ExternalIds = n.GetCollectionOfPrimitiveValues<string>()?.AsList(); } },
+                { "permanent", n => { Permanent = n.GetBoolValue(); } },
             };
         }
         /// <summary>
@@ -69,6 +76,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteCollectionOfPrimitiveValues<string>("external_ids", ExternalIds);
+            writer.WriteBoolValue("permanent", Permanent);
             if (_explicitNullProperties != null) foreach (string name in _explicitNullProperties) writer.WriteNullValue(name);
             writer.WriteAdditionalData(AdditionalData);
         }

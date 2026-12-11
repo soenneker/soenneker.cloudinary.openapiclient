@@ -20,13 +20,25 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         {
             if (parseNode.GetChildNode("family") is null) { _explicitNullValueFamily = default!; _explicitNullProperties?.Remove("family"); }
             else if (parseNode.GetChildNode("family") is { } nullNodeFamily && nullNodeFamily.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) Family = null;
+            if (parseNode.GetChildNode("options") is null) { _explicitNullValueOptions = default!; _explicitNullProperties?.Remove("options"); }
+            else if (parseNode.GetChildNode("options") is { } nullNodeOptions && nullNodeOptions.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) Options = null;
             if (parseNode.GetChildNode("tier") is null) { _explicitNullValueTier = default!; _explicitNullProperties?.Remove("tier"); }
             else if (parseNode.GetChildNode("tier") is { } nullNodeTier && nullNodeTier.GetObjectValue<global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode>(global::Microsoft.Kiota.Abstractions.Serialization.UntypedNode.CreateFromDiscriminatorValue) is null or global::Microsoft.Kiota.Abstractions.Serialization.UntypedNull) Tier = null;
         }
 
-        /// <summary>Model family:* `flux`: Photorealistic images (FLUX.2 Klein 9B / FLUX.2 Pro).* `recraft`: Vector and illustration (Recraft V3 / Recraft V4).* `gpt-image`: Campaign and marketing images (GPT Image 2.6 Flare /  GPT Image 2.6 Sunburst).* `nano-banana`: General purpose generation (Nano Banana 1 / Nano  Banana 2).* `ideogram`: Realism, text rendering, and artistic generation  (Ideogram V4).* `mai-image`: Microsoft&apos;s image model (MAI Image 2.7 Flash / MAI  Image 2.7).</summary>
+        /// <summary>Model family:* `flux`: Photorealistic images (FLUX.2 Klein 9B / FLUX.2 Pro).* `recraft`: Vector and illustration (Recraft V3 / Recraft V4).* `gpt-image`: Campaign and marketing images (GPT Image 2.6 Flare /  GPT Image 2.6 Sunburst).* `nano-banana`: General purpose generation (Nano Banana 1 / Nano  Banana 2.1).* `ideogram`: Realism, text rendering, and artistic generation  (Ideogram V4).* `mai-image`: Microsoft&apos;s image model (MAI Image 2.7 Flash / MAI  Image 2.7).</summary>
         public global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByFamilyFamily? Family { get => _explicitNullValueFamily; set { _explicitNullValueFamily = value; if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("family"); else _explicitNullProperties?.Remove("family"); } }
         private global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByFamilyFamily? _explicitNullValueFamily = default!;
+        /// <summary>Options that change what the selected model produces. A model actsonly on the options it supports and ignores the others.</summary>
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_1_OR_GREATER
+#nullable enable
+        public global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions? Options { get => _explicitNullValueOptions; set { _explicitNullValueOptions = value; if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("options"); else _explicitNullProperties?.Remove("options"); } }
+        private global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions? _explicitNullValueOptions = default!;
+#nullable restore
+#else
+        public global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions Options { get => _explicitNullValueOptions; set { _explicitNullValueOptions = value; if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("options"); else _explicitNullProperties?.Remove("options"); } }
+        private global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions _explicitNullValueOptions = default!;
+#endif
         /// <summary>Quality tier within the family. Defaults to `standard` when omitted.</summary>
         public global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByFamilyTier? Tier { get => _explicitNullValueTier; set { _explicitNullValueTier = value; if (value is null) (_explicitNullProperties ??= new global::System.Collections.Generic.HashSet<string>()).Add("tier"); else _explicitNullProperties?.Remove("tier"); } }
         private global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByFamilyTier? _explicitNullValueTier = default!;
@@ -49,6 +61,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
             return new Dictionary<string, Action<IParseNode>>
             {
                 { "family", n => { Family = n.GetEnumValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByFamilyFamily>(); } },
+                { "options", n => { Options = n.GetObjectValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions>(global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions.CreateFromDiscriminatorValue); } },
                 { "tier", n => { Tier = n.GetEnumValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByFamilyTier>(); } },
             };
         }
@@ -60,6 +73,7 @@ namespace Soenneker.Cloudinary.OpenApiClient.Models
         {
             if(ReferenceEquals(writer, null)) throw new ArgumentNullException(nameof(writer));
             writer.WriteEnumValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByFamilyFamily>("family", Family);
+            writer.WriteObjectValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelOptions>("options", Options);
             writer.WriteEnumValue<global::Soenneker.Cloudinary.OpenApiClient.Models.ModelByFamilyTier>("tier", Tier);if (_explicitNullProperties != null) foreach (string name in _explicitNullProperties) writer.WriteNullValue(name);
             
         }
