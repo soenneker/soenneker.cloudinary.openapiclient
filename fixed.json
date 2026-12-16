@@ -21813,7 +21813,6 @@
         ],
         "type": "string",
         "description": "The type of the media source.",
-        "example": "s3",
         "x-enum-descriptions": [
           "Reads objects from an Amazon S3 bucket, or a bucket of an S3-compatible service.",
           "Reads objects from a Google Cloud Storage bucket.",
@@ -21824,6 +21823,7 @@
           "Reads assets from a Bynder portal.",
           "Reads objects from a Supabase Storage bucket."
         ],
+        "example": "s3",
         "x-ms-enum": {
           "name": "MediaSourceUriType",
           "modelAsString": false,
@@ -30395,7 +30395,11 @@
         "items": {
           "type": "string"
         },
-        "description": "Tag names assigned to the asset."
+        "description": "Tag names assigned to the asset.",
+        "example": [
+          "tag1",
+          "tag2"
+        ]
       },
       "UploadSerializableParsedContext": {
         "type": "object",
@@ -30460,12 +30464,12 @@
         ],
         "type": "string",
         "description": "The delivery transport for the notification trigger.",
-        "example": "webhook",
         "x-enum-descriptions": [
           "Delivers the notification as an HTTP POST to the destination URL.",
           "Dispatches the notification to a Cloudinary flow.",
           "Buffers the notification for retrieval via long-poll or WebSocket instead of an outbound HTTP request. The uri takes the form \u0027poll://\u003Cchannel\u003E\u0027 for a named channel or \u0027poll://*\u0027 for an anonymous destination correlated by batch_id."
         ],
+        "example": "webhook",
         "x-ms-enum": {
           "name": "TriggerInfoUriType",
           "modelAsString": false,
@@ -30493,12 +30497,12 @@
         ],
         "type": "string",
         "description": "The delivery transport for the notification trigger.",
-        "example": "webhook",
         "x-enum-descriptions": [
           "Delivers the notification as an HTTP POST to the destination URL.",
           "Dispatches the notification to a Cloudinary flow.",
           "Buffers the notification for retrieval via long-poll or WebSocket instead of an outbound HTTP request. The uri takes the form \u0027poll://\u003Cchannel\u003E\u0027 for a named channel or \u0027poll://*\u0027 for an anonymous destination correlated by batch_id."
         ],
+        "example": "webhook",
         "x-ms-enum": {
           "name": "CreateTriggerRequestUriType",
           "modelAsString": false,
@@ -30863,7 +30867,17 @@
           "$ref": "#/components/schemas/AccessControlItem"
         },
         "description": "The access control settings for the asset.",
-        "example": null
+        "example": [
+          {
+            "access_type": "token",
+            "key": "prod2024"
+          },
+          {
+            "access_type": "anonymous",
+            "start": "2024-03-15T09:00:00Z",
+            "end": "2024-06-30T23:59:59Z"
+          }
+        ]
       },
       "SearchResponseResourcesItemCreatedBy": {
         "type": [
